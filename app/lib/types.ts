@@ -1,3 +1,6 @@
+import type { PmsStats } from './pms';
+import type { Wire } from './wire';
+
 /* Một dòng dữ liệu sau khi ép kiểu ở server.
    t = số ngày tính từ ngày nhỏ nhất (0..days-1): nguồn sự thật của khoảng thời gian.
    d = cột chữ (dimension), m = cột số (metric, attribute). */
@@ -13,6 +16,8 @@ export type Meta = {
   property: string;       // tab đang xem = tên property
   properties: string[];   // mọi tab đủ cột
   targets: Record<string, number>; // giá trị ngưỡng tính riêng cho property này (key của threshold → số)
+  kind: 'cms' | 'pms';    // tab dữ liệu CMS (khung cột cũ) hay báo cáo Guest Ledger của PMS
+  pms?: PmsStats;          // chỉ có với tab PMS: dòng đã bỏ, booking theo trạng thái, Client chưa xếp nhóm
   source: 'sheets' | 'csv';
   sheet: string;
   title: string;
@@ -28,7 +33,7 @@ export type Meta = {
   env: Record<string, boolean>;
 };
 
-export type DataOk = { rows: Row[]; meta: Meta };
+export type DataOk = { wire: Wire; meta: Meta }; // dòng ở dạng gọn — giải mã bằng decodeRows (lib/wire.ts)
 export type DataErr = { error: string; hint?: string };
 
 export type Agg = Record<string, number>;

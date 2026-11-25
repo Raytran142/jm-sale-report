@@ -3,6 +3,7 @@
    Muốn đổi KPI, ngưỡng, nhãn: sửa docs/1-spec/dashboard.json rồi chạy lại scaffold. Đừng sửa số ở đây. */
 import raw from './dashboard.config.json';
 import type { IconName } from './icons';
+import type { PmsConfig } from './pms';
 
 export type Format = 'money' | 'int' | 'dec' | 'pct' | 'x';
 export type Role = 'DATE' | 'PRIMARY_DIM' | 'SECONDARY_DIM' | 'METRIC' | 'ATTRIBUTE' | 'IGNORE';
@@ -84,6 +85,7 @@ export type DashboardConfig = {
   alerts?: { dim?: string };
   defaultDays: number;
   export?: { separator?: ',' | ';'; filename?: string };
+  pms?: PmsConfig; // đọc báo cáo Guest Ledger của PMS (lib/pms.ts)
 };
 
 export const CFG = raw as unknown as DashboardConfig;

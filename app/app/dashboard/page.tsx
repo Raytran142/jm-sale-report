@@ -15,6 +15,7 @@ import { OverviewPage } from '@/components/pages/OverviewPage';
 import { SourcePage } from '@/components/pages/SourcePage';
 import { TimePage } from '@/components/pages/TimePage';
 import { defaultMonth, monthLabel, months } from '@/lib/monthly';
+import { decodeRows } from '@/lib/wire';
 import { ALERT_DIM, FILTER_DIM, PRIMARY, SECONDARY, appName, applyTargets, labelOf, lower } from '@/lib/config';
 import { alertTotal, alerts as alertsOf, applyDims, applyFilters, defaultFilters, filterCount, prevRows, type Alert } from '@/lib/aggregate';
 import { clockOf, ddmm, isoAt, vi } from '@/lib/format';
@@ -60,7 +61,7 @@ export default function DashboardPage() {
       if (id !== req.current) return;
       if ('error' in json) throw json;
       applyTargets(json.meta.targets ?? {}); // trước setRows: lần vẽ kế tiếp đọc ngưỡng của property mới
-      setRows(json.rows);
+      setRows(decodeRows(json.wire, json.meta.from));
       setMeta(json.meta);
       try { localStorage.setItem('property', json.meta.property); } catch { /* chế độ riêng tư: bỏ qua */ }
       // khoảng ngày mặc định tính từ NGÀY CUỐI TRONG DỮ LIỆU, không phải từ hôm nay

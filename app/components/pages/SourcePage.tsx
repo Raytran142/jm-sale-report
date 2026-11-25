@@ -52,6 +52,13 @@ function quality(rows: Row[], meta: Meta): [string, number, string][] {
     ['Trùng khoá (ngày + mọi cột chữ)', dup, '—'],
     ['Ngày không có dòng nào', gaps, `trong ${vi(meta.days)} ngày`],
     ['Thuộc tính đổi giá trị trong một thực thể', drift, 'cột ATTRIBUTE phải cố định'],
+    // Tab PMS: dòng đã bỏ theo quy tắc (docs/data-rules.md §8) và tên Client chưa có nhóm kênh
+    ...(meta.pms ? [
+      ['Dòng Dummy room đã bỏ', meta.pms.excludedRoomType, 'phòng ảo lễ tân dùng ghi doanh thu ngoài'],
+      ['Dòng No Show đã bỏ', meta.pms.excludedStatus, 'coi là thao tác sai'],
+      ['Client chưa xếp nhóm kênh', meta.pms.unmapped.length,
+        meta.pms.unmapped.length ? meta.pms.unmapped.join(', ') : 'thêm vào pms.channels trong dashboard.json'],
+    ] as [string, number, string][] : []),
   ];
 }
 
@@ -69,6 +76,9 @@ export function SourcePage({ rows, meta, L }: { rows: Row[]; meta: Meta; L: Layo
             ['Trạng thái', <span className="ok" key="s"><Icon name="circle-check" className="lu-sm" />Đã kết nối</span>],
             [sheets ? 'Spreadsheet' : 'File', sheets ? meta.title || '—' : meta.sheet],
             ...(sheets ? [['Tab', meta.sheet] as [string, ReactNode]] : []),
+            ['Nguồn', meta.kind === 'pms' ? 'PMS · Guest Ledger' : 'CMS (hệ thống kênh)'],
+            ...(meta.pms ? [['Booking (PMS)',
+              `${vi(meta.pms.bookings.new)} mới · ${vi(meta.pms.bookings.modified)} đã sửa · ${vi(meta.pms.bookings.cancelled)} huỷ`] as [string, ReactNode]] : []),
             ['Số dòng', vi(meta.count)],
             ['Khoảng ngày', `${ddmmyyyy(meta.from)} → ${ddmmyyyy(meta.to)}`],
             ['Quyền', sheets ? 'Service Account · chỉ đọc' : 'Đọc file'],

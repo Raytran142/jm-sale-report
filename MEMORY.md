@@ -43,3 +43,10 @@
 
 - Shell.tsx: hệ số vừa khít < 0,6 ⇒ chế độ cuộn, co theo chiều cao (0,75–1), #pan giữ kích thước sau khi co để thanh cuộn khớp; màn < 768px thì sidebar thu gọn sẵn. Điện thoại dọc 375×812 ra hệ số 0,9, cuộn ngang khoảng 1.440px.
 - Người dùng chọn thử hướng nhanh này trước; chưa đạt thì làm bố cục riêng cho điện thoại (hướng 2: thanh tab dưới, KPI lưới 2 cột, chart xếp dọc).
+
+## 2026-11-23 · Chuyển nguồn dữ liệu từ CMS sang PMS (đang chuẩn bị)
+
+- CMS xuất thiếu booking và không cập nhật huỷ; PMS (Guest Ledger) đầy đủ hơn: JM Beach từ 9/2024, có Direct / Walk In / đại lý / Extend. Mã PMS `Code` = mã OTA của CMS (bỏ tiền tố).
+- Người dùng chốt: loại Dummy room; tính Extend (doanh thu + booking, nhóm kênh riêng); bỏ No Show; nhóm kênh TA / Direct / Walk In / Extend + các OTA; trục chính vẫn là ngày đặt, cân nhắc thêm góc nhìn theo ngày ở.
+- Quy tắc chi tiết: `docs/data-rules.md` §8. Chưa chọn cách đưa vào app (A: chuyển file PMS sang khung cột hiện tại; B: app đọc thẳng định dạng PMS).
+- 2026-11-25: chọn hướng B, đã làm xong — app đọc thẳng tab Guest Ledger (`lib/pms.ts`), gửi dữ liệu dạng gọn (`lib/wire.ts`). Tab thử "JM Beach PMS" khớp file 28/28 tháng. Tab CMS "JM Beach" vẫn còn song song; khi người dùng chốt thì xoá tab CMS và đổi tên tab PMS thành "JM Beach".

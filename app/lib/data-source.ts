@@ -7,6 +7,7 @@ import { createSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { thresholdTargets } from './aggregate';
+import { findPmsHeader, pmsToCms, type PmsStats } from './pms';
 import { CFG, COLUMNS, DATE_COL } from './config';
 import { DAY, isoToUtc, utcToIso } from './format';
 import type { Meta, Row } from './types';
@@ -90,12 +91,16 @@ async function sheetGet<T>(pathAndQuery: string): Promise<T> {
 
 const a1 = (tab: string, range = ''): string => encodeURIComponent(`'${tab.replace(/'/g, "''")}'${range}`);
 
-async function readSheet(tab: string): Promise<unknown[][]> {
-  // Số trả về dạng số (không bị định dạng 1.234,5); ô ngày trả về chuỗi theo định dạng của ô.
+async function readSheet(tab: string, kind: SourceKind = 'cms'): Promise<unknown[][]> {
+  // Số trả về dạng số (không bị định dạng 1.234,5). Tab CMS: ô ngày trả về chuỗi theo định dạng của ô.
+  // Tab PMS: ô ngày trả về số ngày gốc (SERIAL_NUMBER) — không phụ thuộc định dạng / ngôn ngữ của sheet.
+  const dt = kind === 'pms' ? 'SERIAL_NUMBER' : 'FORMATTED_STRING';
   const j = await sheetGet<{ values?: unknown[][] }>(
-    `/values/${a1(tab)}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`);
+    `/values/${a1(tab)}?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=${dt}`);
   return j.values ?? [];
 }
+
+export type SourceKind = 'cms' | 'pms';
 
 /* Mã thực thể (booking) của mỗi dòng: cột nguồn của cột đếm đầu tiên (unique_id). Chỉ dùng ở server để tính
    ngưỡng theo từng booking; xoá khỏi dòng trước khi trả về trình duyệt. */
@@ -109,18 +114,24 @@ const REQUIRED = [...new Set(COLUMNS.flatMap((c) => [
   ...(c.countWhen ? [c.countWhen.column] : []),
 ]))];
 
-/* Property = mọi tab có hàng tiêu đề chứa đủ REQUIRED; tên property = tên tab.
-   Thêm property mới chỉ cần thêm một tab cùng bộ cột. */
-async function listProperties(): Promise<string[]> {
+/* Property = mọi tab có dữ liệu đọc được; tên property = tên tab. Hai loại tab:
+   · CMS: hàng 1 chứa đủ REQUIRED (khung cột hiện nay).
+   · PMS: một trong 10 hàng đầu là tiêu đề bảng "Guest Ledger" (lib/pms.ts) — file import nguyên từ PMS.
+   Thêm property mới chỉ cần thêm một tab thuộc một trong hai loại. */
+async function listProperties(): Promise<{ name: string; kind: SourceKind }[]> {
   const meta = await sheetGet<{ sheets?: { properties: { title: string } }[] }>('?fields=sheets.properties.title');
   const tabs = (meta.sheets ?? []).map((s) => s.properties.title);
   if (!tabs.length) return [];
   const heads = await sheetGet<{ valueRanges?: { values?: unknown[][] }[] }>(
-    '/values:batchGet?' + tabs.map((t) => `ranges=${a1(t, '!1:1')}`).join('&'));
-  return tabs.filter((_, i) => {
-    const h = new Set((heads.valueRanges?.[i]?.values?.[0] ?? []).map((v) => String(v ?? '').trim().toLowerCase()));
-    return REQUIRED.every((n) => h.has(n.toLowerCase()));
+    '/values:batchGet?' + tabs.map((t) => `ranges=${a1(t, '!1:10')}`).join('&'));
+  const out: { name: string; kind: SourceKind }[] = [];
+  tabs.forEach((name, i) => {
+    const top = heads.valueRanges?.[i]?.values ?? [];
+    const h = new Set((top[0] ?? []).map((v) => String(v ?? '').trim().toLowerCase()));
+    if (REQUIRED.every((n) => h.has(n.toLowerCase()))) out.push({ name, kind: 'cms' });
+    else if (CFG.pms && findPmsHeader(top) >= 0) out.push({ name, kind: 'pms' });
   });
+  return out;
 }
 
 /* ── CSV (chỉ dùng khi chạy trên máy) ───────────────────────────────────── */
@@ -252,20 +263,29 @@ export function toRows(values: unknown[][]): { rows: Row[]; skipped: number; bad
 
 /* property: tên tab muốn xem. Không có / không hợp lệ ⇒ source.sheet nếu còn là property, không thì tab đầu tiên. */
 export async function loadData(property?: string | null): Promise<{ rows: Row[]; meta: Meta }> {
-  let properties: string[], tab: string, values: unknown[][];
+  let properties: string[], tab: string, values: unknown[][], kind: SourceKind = 'cms';
+  let pms: PmsStats | undefined;
   if (CFG.source.type === 'csv') {
     tab = path.basename(CFG.source.csv ?? '');
     properties = [tab];
     values = await readCsv();
   } else {
-    properties = await listProperties();
+    const found = await listProperties();
+    properties = found.map((p) => p.name);
     if (!properties.length) {
       throw new SourceError('Không có tab nào đủ cột để làm property.',
-        `Mỗi property là một tab có hàng tiêu đề gồm: ${REQUIRED.join(', ')}.`);
+        `Mỗi property là một tab có hàng tiêu đề gồm: ${REQUIRED.join(', ')} — hoặc báo cáo Guest Ledger import nguyên từ PMS.`);
     }
     tab = property && properties.includes(property) ? property
       : CFG.source.sheet && properties.includes(CFG.source.sheet) ? CFG.source.sheet : properties[0];
-    values = await readSheet(tab);
+    kind = found.find((p) => p.name === tab)!.kind;
+    values = await readSheet(tab, kind);
+    if (kind === 'pms') {
+      // Guest Ledger → khung cột CMS (docs/2-design/pms-source.md §4), rồi đi chung đường với tab CMS
+      const conv = pmsToCms(values, findPmsHeader(values), CFG.pms!, CFG.columns.map((c) => c.name));
+      values = conv.values;
+      pms = conv.stats;
+    }
   }
   const { rows, skipped, badDates, badNumbers, header } = toRows(values);
   if (!rows.length) throw new SourceError(`Tab "${tab}" không có dòng dữ liệu nào.`, 'Kiểm tra tab có dữ liệu bên dưới hàng tiêu đề, và cột ngày đúng định dạng yyyy-mm-dd.');
@@ -278,6 +298,8 @@ export async function loadData(property?: string | null): Promise<{ rows: Row[];
       property: tab,
       properties,
       targets,
+      kind,
+      ...(pms ? { pms } : {}),
       source: CFG.source.type,
       sheet: tab,
       title: CFG.source.title ?? '',

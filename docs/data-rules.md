@@ -59,3 +59,43 @@ Các quy tắc trên là **tuỳ chọn cột trong `docs/1-spec/dashboard.json`
 | `zeroWhen: {column, values}` | Giá trị = 0 ở dòng thoả điều kiện | `room_night` khi `status = cancelled` |
 
 Liên quan: `app/lib/aggregate.ts` (`byGrain` điền kỳ trống, `valueOf`, `thresholdTargets`), `app/lib/monthly.ts` (so tháng, tháng chưa trọn), `docs/2-design/multi-property.md` (property = tab).
+
+## 8. Nguồn mới: PMS — báo cáo "Guest Ledger" (chốt 2026-11-23, đang chuẩn bị thay CMS)
+
+> CMS (hệ thống kênh, mục 1–7) có lỗi xuất dữ liệu: sót booking (JM Beach thiếu gần hết kỳ ở 10/2025–3/2026), không cập nhật huỷ (560 booking CMS ghi "new" nhưng đã huỷ), không có khách ngoài OTA. Dự định lấy dữ liệu từ PMS. Mục này ghi quy tắc đọc file PMS; khi app chuyển nguồn xong, các mục trên chỉ còn giá trị lịch sử.
+
+**File:** `Guest Ledger.xlsx` xuất từ PMS, mỗi khách sạn một file. 5 dòng đầu là tiêu đề báo cáo, bảng từ dòng 6. Cột: `Serial No · Code · Folio No · Client · Arrival · Depature · Room No · Room Type · Room Rate · Nights · Room Revenue · Guest Name · Adult · Child · Status · BookedDate · LastUpdated · CreatedByUser · UpdatedByUser · Lead Time`. `Arrival`, `Depature`, `BookedDate` là số ngày kiểu Excel; `LastUpdated` là chữ `dd/mm/yyyy h:mm:ss AM/PM`.
+
+**Hạt dữ liệu:** mỗi dòng là MỘT PHÒNG của một đặt phòng (có số phòng). `Room Revenue = Room Rate × Nights` (đúng 100% dòng) — doanh thu phòng của dòng đó, KHÔNG lặp theo booking ⇒ doanh thu booking = **tổng các dòng** (khác CMS).
+
+| Khái niệm | Quy tắc |
+|---|---|
+| Mã booking | `Code`. OTA: chính là mã OTA (Booking.com, Agoda, Expedia: số; Airbnb: `HM…`) — khớp `unique_id` của CMS sau khi bỏ tiền tố (`BDC-5139024178` ↔ `5139024178`), 4.669/4.671 khớp. Direct / Walk In / đại lý: số nội bộ, gần như không dùng lại. `Folio No` là hồ sơ lưu trú từng phòng, không phải mã booking |
+| Trạng thái dòng | `Checked Out`, `Checked In`, `Pending` (sắp đến) = còn hiệu lực · `Cancel` = huỷ · `No Show` = **bỏ qua** (8 dòng, coi là thao tác sai) |
+| Huỷ | Dòng `Cancel` **vẫn giữ doanh thu** ⇒ luôn loại khỏi doanh thu và đêm phòng. Booking = **huỷ** khi MỌI dòng của mã là `Cancel` |
+| Sửa (modified) | Không có trạng thái riêng. Đổi phòng / đổi ngày = huỷ dòng cũ + thêm dòng mới cùng `Code`. Booking còn ≥ 1 dòng không huỷ = còn hiệu lực (đã sửa), không phải huỷ |
+| Ngày đặt của booking | `BookedDate` **sớm nhất** của mã (dòng tạo khi sửa mang ngày đặt mới) |
+| Doanh thu / đêm phòng | Tổng `Room Revenue` / `Nights` của các dòng còn hiệu lực. Đêm phòng của dòng ở trong ngày (Arrival = Depature) ghi `Nights = 1` |
+| Dummy room | **Loại hẳn** (phòng ảo PA, PA1–PA3: lễ tân tạo để ghi doanh thu ngoài) |
+| Extend (gia hạn) | **Tính** cả doanh thu và số booking — là một nguồn khách riêng để theo dõi việc lễ tân bán thêm đêm |
+
+**Nhóm kênh (từ cột `Client`):**
+
+| Nhóm | Gồm |
+|---|---|
+| Booking.com | BOOKING.COM |
+| Airbnb | Airbnb, Airbnb Nathan |
+| Agoda | AGODA |
+| Expedia | EXPEDIA, Hotels.com, A-Hotels.com, Expedia Affiliate Network |
+| Trip.com | TRIP.COM, CTrip |
+| Traveloka | TRAVELOKA |
+| TA (đại lý) | THREELAND, MYTOUR, ĐÀI VIỆT TRAVEL, Onyabike Adventures, TIGER TRAVEL, BBK Victoria, JOYTOUR DN, JW TOUR (BẢO SEN VỸ), VIETTRAVEL, Ziontour, Elite Tour, GADT Travel, Gohost, TA |
+| Direct | Direct, khách lẻ |
+| Walk In | Walk In |
+| Extend | Extend |
+
+Danh sách lấy từ file JM Beach ngày 2026-11-23; tên nguồn mới xuất hiện sau này phải được xếp nhóm (mặc định TA nếu là công ty du lịch) — cần người dùng xác nhận. Gom Trip.com và Traveloka riêng hay vào TA: chờ chốt khi dựng.
+
+**Mốc thời gian:** trục chính vẫn là **ngày đặt** (dashboard theo dõi lượng bán). Có thể thêm góc nhìn theo **ngày ở** (stay date): booking đặt trong tháng X sẽ ở tháng nào; đêm phòng và doanh thu của kỳ ở trải qua 2 tháng chia theo từng đêm (giá mỗi đêm = `Room Rate`).
+
+**Cài đặt nguồn PMS (2026-11-25):** `app/lib/pms.ts` chuyển bảng Guest Ledger về khung cột CMS ở §7 (mã → `unique_id`, trạng thái booking `new` / `modified` / `cancelled`, ngày đặt sớm nhất, doanh thu booking ghi trên mọi dòng của mã, đêm phòng = 0 khi huỷ) nên mọi tuỳ chọn ở §7 dùng lại nguyên. Bảng nhóm kênh và các dòng bị bỏ nằm ở khối `pms` của `docs/1-spec/dashboard.json`. App tự nhận tab PMS (tiêu đề bảng trong 10 hàng đầu) và đọc ngày dạng số gốc. Chi tiết: `docs/2-design/pms-source.md`.

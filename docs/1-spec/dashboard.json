@@ -428,5 +428,46 @@
       "docs/2-design/layout.md": "fa85cb970e3eef1c7ccad3f7f1c3bd6ea30126ee",
       "docs/2-design/components.md": "4030da06ea58a2d1234c4d54959c84b11deaf88b"
     }
+  },
+  "pms": {
+    "excludeRoomTypes": [
+      "Dummy room"
+    ],
+    "excludeStatuses": [
+      "No Show"
+    ],
+    "cancelStatus": "Cancel",
+    "unmapped": "Chưa xếp nhóm",
+    "channels": {
+      "BOOKING.COM": "Booking.com",
+      "Airbnb": "Airbnb",
+      "Airbnb Nathan": "Airbnb",
+      "AGODA": "Agoda",
+      "EXPEDIA": "Expedia",
+      "Hotels.com": "Expedia",
+      "A-Hotels.com": "Expedia",
+      "Expedia Affiliate Network": "Expedia",
+      "TRIP.COM": "Trip.com",
+      "CTrip": "Trip.com",
+      "TRAVELOKA": "Traveloka",
+      "THREELAND": "TA",
+      "MYTOUR": "TA",
+      "ĐÀI VIỆT TRAVEL": "TA",
+      "Onyabike Adventures": "TA",
+      "TIGER TRAVEL": "TA",
+      "BBK Victoria": "TA",
+      "JOYTOUR DN": "TA",
+      "JW TOUR  (BẢO SEN VỸ)": "TA",
+      "VIETTRAVEL": "TA",
+      "Ziontour": "TA",
+      "Elite Tour": "TA",
+      "GADT Travel": "TA",
+      "Gohost": "TA",
+      "TA": "TA",
+      "Direct": "Direct",
+      "khách lẻ": "Direct",
+      "Walk In": "Walk In",
+      "Extend": "Extend"
+    }
   }
 }
