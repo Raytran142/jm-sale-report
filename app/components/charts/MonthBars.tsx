@@ -3,7 +3,7 @@
    Tháng đang chọn tô --focus; tháng chưa trọn vẽ nhạt để không bị đọc như một tháng đủ.
    Bấm một cột = chọn tháng đó cho cả trang. */
 import type { MouseEvent } from 'react';
-import { maxOf } from '@/lib/tokens';
+import { maxOf, tickSet } from '@/lib/tokens';
 import { hideTip, showTip, type TipRow } from '../Tip';
 
 const PL = 56, PR = 10, PT = 12, PB = 24;
@@ -34,6 +34,7 @@ export function MonthBars({ w, h, items, selected, onSelect, fmt }: {
   const max = maxOf(items.flatMap((i) => [i.v, i.ly ?? 0])) * 1.12;
   const y = (v: number) => PT + ih - (Math.max(0, v) / max) * ih;
   const tip = (e: MouseEvent, it: MonthBar) => showTip(e, it.title, it.tip);
+  const ticks = tickSet(n, iw, 46, [items.findIndex((it) => it.k === selected)]);
   return (
     <svg width={w} height={h} onMouseLeave={hideTip}>
       <Axis w={w} ih={ih} max={max} fmt={fmt} />
@@ -49,10 +50,12 @@ export function MonthBars({ w, h, items, selected, onSelect, fmt }: {
               <line x1={cx - bw / 2 - 4} x2={cx + bw / 2 + 4} y1={y(it.ly)} y2={y(it.ly)}
                     style={{ stroke: 'var(--ink)' }} strokeWidth={2.2} strokeLinecap="round" />
             )}
-            <text x={cx} y={h - 7} textAnchor="middle" fontSize={10.5}
-                  style={{ fill: on ? 'var(--ink)' : 'var(--label2)', fontWeight: on ? 600 : undefined }}>
-              {it.label}{it.partial ? '*' : ''}
-            </text>
+            {ticks.has(i) && (
+              <text x={cx} y={h - 7} textAnchor="middle" fontSize={10.5}
+                    style={{ fill: on ? 'var(--ink)' : 'var(--label2)', fontWeight: on ? 600 : undefined }}>
+                {it.label}{it.partial ? '*' : ''}
+              </text>
+            )}
           </g>
         );
       })}
@@ -71,7 +74,7 @@ export function StackedMonths({ w, h, labels, keys, stacks, selected, onSelect, 
   const totals = labels.map((_, i) => stacks.reduce((s, st) => s + Math.max(0, st.values[i] ?? 0), 0));
   const max = maxOf(totals) * 1.08;
   const hOf = (v: number) => (Math.max(0, v) / max) * ih;
-  const step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(iw / 44))));
+  const ticks = tickSet(n, iw, 46, [keys.indexOf(selected)]);
   return (
     <svg width={w} height={h} onMouseLeave={hideTip}>
       <Axis w={w} ih={ih} max={max} fmt={fmt} />
@@ -90,7 +93,7 @@ export function StackedMonths({ w, h, labels, keys, stacks, selected, onSelect, 
               return hh > 0 ? <rect key={s.name} x={cx - bw / 2} y={base} width={bw} height={hh}
                                     style={{ fill: s.color, opacity: on || !selected ? 1 : 0.55 }} /> : null;
             })}
-            {(i % step === 0 || i === n - 1) && (
+            {ticks.has(i) && (
               <text x={cx} y={h - 7} textAnchor="middle" fontSize={10.5}
                     style={{ fill: on ? 'var(--ink)' : 'var(--label2)', fontWeight: on ? 600 : undefined }}>{l}</text>
             )}

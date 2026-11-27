@@ -58,6 +58,18 @@ export function seriesColor(v: Agg | null, rank: number): string {
 
 /* Đừng viết Math.max(1, ...v): tỷ lệ 0,0121 bị ép max = 1, thanh teo còn 10px.
    Đừng viết Math.max(...v) || 1: mảng rỗng cho -Infinity, mà -Infinity là truthy. */
+/* Chọn các mốc trục X sẽ hiện nhãn để chữ không đè nhau: n điểm trên bề rộng iw, mỗi nhãn cần ~minPx.
+   Luôn giữ điểm cuối (mới nhất) và điểm đang chọn; bỏ các nhãn khác quá gần hai điểm đó. */
+export function tickSet(n: number, iw: number, minPx: number, keep: number[] = []): Set<number> {
+  const step = Math.max(1, Math.ceil((n * minPx) / Math.max(1, iw)));
+  const sel = keep.filter((i) => i >= 0 && i < n);
+  // điểm đang chọn sát điểm cuối ⇒ nhường chỗ cho điểm đang chọn
+  const pinned = sel.some((i) => i !== n - 1 && n - 1 - i < step) ? sel : [n - 1, ...sel];
+  const out = new Set<number>(pinned);
+  for (let i = n - 1; i >= 0; i -= step) if (pinned.every((p) => Math.abs(p - i) >= step)) out.add(i);
+  return out;
+}
+
 export function maxOf(values: number[]): number {
   let m = -Infinity;
   for (const v of values) if (Number.isFinite(v) && v > m) m = v;

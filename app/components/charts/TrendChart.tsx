@@ -4,7 +4,7 @@
    Mỗi điểm dữ liệu có chấm tròn rỗng (khi các điểm cách nhau đủ xa để không dính vào nhau); rê chuột thì
    kỳ đó có vạch dọc gạch đứt và chấm đặc, to hơn trên mọi đường — biết ngay tooltip đang nói về điểm nào. */
 import { useId, useState, type MouseEvent } from 'react';
-import { maxOf } from '@/lib/tokens';
+import { maxOf, tickSet } from '@/lib/tokens';
 import { hideTip, showTip } from '../Tip';
 
 /* values[i] = null: kỳ không xác định (tỷ lệ có mẫu số 0) ⇒ đường ngắt đoạn tại đó, tooltip ghi "—". */
@@ -27,7 +27,7 @@ export function TrendChart({ w, h, labels, series, fmt, int }: {
   const max = int ? ystep * 3 : top * 1.12;
   const x = (i: number) => pl + (n < 2 ? iw / 2 : (i * iw) / (n - 1));
   const y = (v: number) => pt + ih - (Math.max(0, v) / max) * ih;
-  const step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(iw / 78))));
+  const ticks = tickSet(n, iw, 78);
   const dots = n > 1 && iw / (n - 1) >= 9; // ≥ 9px giữa hai điểm: đủ chỗ cho chấm r=3 (xem theo ngày ~90 ngày trở xuống)
   const [hi, setHi] = useState<number | null>(null); // kỳ đang rê chuột
 
@@ -98,7 +98,7 @@ export function TrendChart({ w, h, labels, series, fmt, int }: {
                 style={{ fill: s.color, stroke: 'var(--card)' }} />
       )))}
       {labels.map((l, i) =>
-        i % step === 0 || i === n - 1 ? (
+        ticks.has(i) ? (
           <text key={i} x={x(i)} y={h - 7} textAnchor={i === n - 1 && n > 1 ? 'end' : 'middle'} fontSize={10.5}
                 style={{ fill: 'var(--label2)' }}>{l}</text>
         ) : null,
