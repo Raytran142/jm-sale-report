@@ -9,7 +9,7 @@ App đọc thẳng báo cáo **Guest Ledger** xuất từ PMS, thay cho dữ li�
 ## 2. Dữ liệu nằm ở đâu
 
 - Vẫn là **Google Sheet hiện tại, mỗi khách sạn một tab, tên tab = tên property**. Không thêm khoá, không thêm dịch vụ mới.
-- Cách cập nhật mỗi lần: mở Google Sheet → **File → Import → Upload** file `Guest Ledger.xlsx` → **Replace current sheet** vào tab của khách sạn (vd. `JM Beach`). Giữ nguyên 5 dòng tiêu đề báo cáo, không cần sửa tay gì.
+- Cách cập nhật mỗi lần: mở Google Sheet → **Tệp → Nhập → Tải lên** file `Guest Ledger.xlsx` → Vị trí nhập **"Chèn (các) trang tính mới"** → xoá tab cũ của khách sạn → đổi tên tab vừa nhập thành tên khách sạn (vd. `Jade`). Giữ nguyên 5 dòng tiêu đề báo cáo. Với file `.xlsx`, Google Sheets **không có** lựa chọn "Thay thế trang tính hiện tại" (chỉ có với CSV); **không bao giờ chọn "Thay thế bảng tính"** — nó xoá mọi tab của file.
 - Lần đầu chuyển JM Beach: tải tab CMS cũ về làm bản lưu (File → Download → CSV), rồi import file PMS đè lên tab `JM Beach`.
 
 ## 3. App nhận ra tab PMS
@@ -64,7 +64,7 @@ Thêm cho tab PMS: nguồn = **PMS (Guest Ledger)**; số dòng đã bỏ (Dummy
 
 - **Xuất toàn bộ, thay cả tab**, không dán nối booking mới: booking cũ vẫn bị huỷ / sửa tới ngày khách đến; dán nối làm mất thay đổi (đúng lỗi của CMS) và dễ có hai phiên bản của một booking.
 - Lọc khi xuất **theo ngày đến (Arrival)**: từ ngày mở cửa tới một mốc xa trong tương lai. Không lọc theo ngày đặt hay ngày đi (cách lọc đó làm sót booking).
-- Các bước: PMS → xuất Guest Ledger → Google Sheet → tab của khách sạn → File → Import → Upload → **Replace current sheet** → dashboard bấm Tải lại.
+- Các bước: PMS → xuất Guest Ledger → Google Sheet → Tệp → Nhập → Tải lên → **Chèn (các) trang tính mới** → xoá tab cũ → đổi tên tab mới thành tên khách sạn → dashboard bấm Tải lại. (Nếu lưu file thành CSV trước thì dùng được "Thay thế trang tính hiện tại" ngay trên tab cũ.)
 - Khi file quá lớn: chỉ xuất booking có ngày đến từ ~30 ngày trước trở đi và để app ghép với phần lịch sử — chưa làm cho tới khi cần.
 
 ## 9. Ngoài phạm vi bước này

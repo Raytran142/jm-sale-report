@@ -60,7 +60,7 @@ Các quy tắc trên là **tuỳ chọn cột trong `docs/1-spec/dashboard.json`
 
 Liên quan: `app/lib/aggregate.ts` (`byGrain` điền kỳ trống, `valueOf`, `thresholdTargets`), `app/lib/monthly.ts` (so tháng, tháng chưa trọn), `docs/2-design/multi-property.md` (property = tab).
 
-## 8. Nguồn mới: PMS — báo cáo "Guest Ledger" (chốt 2026-11-23, đang chuẩn bị thay CMS)
+## 8. Nguồn chính: PMS — báo cáo "Guest Ledger" (chốt 2026-11-23; từ 2026-11-27 cả 5 khách sạn dùng PMS)
 
 > CMS (hệ thống kênh, mục 1–7) có lỗi xuất dữ liệu: sót booking (JM Beach thiếu gần hết kỳ ở 10/2025–3/2026), không cập nhật huỷ (560 booking CMS ghi "new" nhưng đã huỷ), không có khách ngoài OTA. Dự định lấy dữ liệu từ PMS. Mục này ghi quy tắc đọc file PMS; khi app chuyển nguồn xong, các mục trên chỉ còn giá trị lịch sử.
 
@@ -89,12 +89,12 @@ Liên quan: `app/lib/aggregate.ts` (`byGrain` điền kỳ trống, `valueOf`, `
 | Expedia | EXPEDIA, Hotels.com, A-Hotels.com, Expedia Affiliate Network |
 | Trip.com | TRIP.COM, CTrip |
 | Traveloka | TRAVELOKA |
-| TA (đại lý) | THREELAND, MYTOUR, ĐÀI VIỆT TRAVEL, Onyabike Adventures, TIGER TRAVEL, BBK Victoria, JOYTOUR DN, JW TOUR (BẢO SEN VỸ), VIETTRAVEL, Ziontour, Elite Tour, GADT Travel, Gohost, TA |
+| TA (đại lý) | THREELAND, MYTOUR, ĐÀI VIỆT TRAVEL, Onyabike Adventures, TIGER TRAVEL, BBK Victoria, JOYTOUR DN, JW TOUR (BẢO SEN VỸ), VIETTRAVEL, Ziontour, Elite Tour, GADT Travel, Gohost, TA, eDream |
 | Direct | Direct, khách lẻ |
-| Walk In | Walk In |
+| Walk In | Walk In, Walk- in |
 | Extend | Extend |
 
-Danh sách lấy từ file JM Beach ngày 2026-11-23; tên nguồn mới xuất hiện sau này phải được xếp nhóm (mặc định TA nếu là công ty du lịch) — cần người dùng xác nhận. Gom Trip.com và Traveloka riêng hay vào TA: chờ chốt khi dựng.
+Danh sách lấy từ file JM Beach ngày 2026-11-23, bổ sung `Walk- in`, `eDream` từ file Jade ngày 2026-11-27; tên nguồn mới xuất hiện sau này phải được xếp nhóm (mặc định TA nếu là công ty du lịch) — cần người dùng xác nhận. Gom Trip.com và Traveloka riêng hay vào TA: chờ chốt khi dựng.
 
 **Mốc thời gian:** trục chính vẫn là **ngày đặt** (dashboard theo dõi lượng bán). Có thể thêm góc nhìn theo **ngày ở** (stay date): booking đặt trong tháng X sẽ ở tháng nào; đêm phòng và doanh thu của kỳ ở trải qua 2 tháng chia theo từng đêm (giá mỗi đêm = `Room Rate`).
 
