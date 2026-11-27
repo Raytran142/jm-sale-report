@@ -61,7 +61,7 @@ export function Sidebar({
   return (
     <aside id="side">
       <div className="brand">
-        <div className="mark"><Icon name="activity" /></div>
+        <div className="mark" role="img" aria-label="JM Hotels & Villas" />
         <div className="brandtxt"><b>{appName(property)}</b></div>
         <button id="collapse" title="Thu gọn menu" aria-label="Thu gọn menu" onClick={onRail}>
           <Icon name="panel-left" className="lu-sm" />

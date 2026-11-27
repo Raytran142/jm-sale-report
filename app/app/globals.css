@@ -259,8 +259,9 @@ input,select{font:inherit;color:inherit}
 #stage.rail .acct{justify-content:center;padding:6px 0}
 
 .brand{display:flex;align-items:center;gap:8px;padding:2px 4px 0;min-height:30px}
-.mark{width:22px;height:22px;flex:0 0 22px;border-radius:6px;color:var(--on-brand);
-      background:var(--brand);display:flex;align-items:center;justify-content:center}
+/* Logo JM Hotels & Villas (biểu tượng JM + toà nhà); giao diện tối dùng bản trắng. */
+.mark{width:32px;height:32px;flex:0 0 32px;background:url(/jm-mark.png) center/contain no-repeat}
+[data-theme="dark"] .mark{background-image:url(/jm-mark-white.png)}
 /* Tên dài (vd. "CocoPalm Sale Dashboard") xuống tối đa 2 dòng thay vì tràn
    qua nút thu gọn: min-width:0 để khối chữ được co trong hàng flex. */
 .brandtxt{flex:1 1 auto;min-width:0}
