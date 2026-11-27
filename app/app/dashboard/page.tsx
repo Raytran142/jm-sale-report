@@ -14,6 +14,8 @@ import { DimPage } from '@/components/pages/DimPage';
 import { OverviewPage } from '@/components/pages/OverviewPage';
 import { SourcePage } from '@/components/pages/SourcePage';
 import { TimePage } from '@/components/pages/TimePage';
+import { StayPage, defaultStayMonth, type StayMode } from '@/components/pages/StayPage';
+import { stayData } from '@/lib/stay';
 import { defaultMonth, monthLabel, months } from '@/lib/monthly';
 import { decodeRows } from '@/lib/wire';
 import { ALERT_DIM, FILTER_DIM, PRIMARY, SECONDARY, appName, applyTargets, labelOf, lower } from '@/lib/config';
@@ -43,7 +45,9 @@ export default function DashboardPage() {
   const [drawer, setDrawer] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [pop, setPop] = useState<'notif' | 'acct' | 'prop' | null>(null);
-  const [month, setMonth] = useState<string | null>(null); // tháng đang chọn ở trang "Theo thời gian"; null = mặc định
+  const [month, setMonth] = useState<string | null>(null); // tháng đang chọn ở trang "Theo ngày đặt"; null = mặc định
+  const [stayMonth, setStayMonth] = useState<string | null>(null); // tháng ở đang chọn ở trang "Theo ngày ở"; null = tháng hiện tại
+  const [stayMode, setStayMode] = useState<StayMode>('rev'); // trang Theo ngày ở: Doanh thu hay Đêm ở
   const req = useRef(0); // đổi property liên tục: chỉ nhận phản hồi của lần gọi cuối
   const want = useRef<string | null>(null); // property của lần gọi cuối (để "Thử lại" gọi đúng property)
 
@@ -65,7 +69,7 @@ export default function DashboardPage() {
       setMeta(json.meta);
       try { localStorage.setItem('property', json.meta.property); } catch { /* chế độ riêng tư: bỏ qua */ }
       // khoảng ngày mặc định tính từ NGÀY CUỐI TRONG DỮ LIỆU, không phải từ hôm nay
-      if (first) { setFilters(defaultFilters(json.meta.days)); setMonth(null); }
+      if (first) { setFilters(defaultFilters(json.meta.days)); setMonth(null); setStayMonth(null); }
       setErr(null);
       setLoad('ready');
     } catch (e) {
@@ -114,10 +118,14 @@ export default function DashboardPage() {
   const days = meta?.days ?? 0;
   const from = meta?.from ?? '2000-01-01';
   const isTime = page === 'time';
+  const isStay = page === 'stay'; // trang Theo ngày ở: như trang Theo ngày đặt, không áp khoảng ngày của bộ lọc
+  const noRange = isTime || isStay;
   const span = useMemo(() => ({ from: filters.from, to: filters.to }), [filters.from, filters.to]); // khoảng t đang lọc: chart theo kỳ điền đủ mọi kỳ
   const dimRows = useMemo(() => applyDims(rows, filters), [rows, filters]);
   const ms = useMemo(() => (meta ? months(dimRows, meta.from, meta.to) : []), [dimRows, meta]);
   const sel = month && ms.some((m) => m.k === month) ? month : defaultMonth(ms);
+  const sd = useMemo(() => (meta && isStay ? stayData(dimRows, meta.from, PRIMARY) : null), [dimRows, meta, isStay]);
+  const staySel = sd ? (stayMonth && sd.months.some((m) => m.k === stayMonth) ? stayMonth : defaultStayMonth(sd)) : '';
 
   const items = navItems({
     alerts: alertTotal(al),
@@ -149,7 +157,9 @@ export default function DashboardPage() {
   ];
   const n = filters.to - filters.from + 1;
   const period = filters.preset === 'custom' ? `${n} ngày (tùy chọn)` : filters.preset === 'all' ? `Toàn bộ ${n} ngày` : `${n} ngày`;
-  const context = meta && isTime
+  const context = meta && isStay && sd
+    ? `Theo ngày ở · ${sd.months.length} tháng (${sd.months[0]?.label ?? '—'} → ${sd.months[sd.months.length - 1]?.label ?? '—'}) · đang xem ${monthLabel(staySel)} · trang này không áp khoảng ngày của bộ lọc`
+    : meta && isTime
     ? `${ms.length} tháng (${ms[0]?.label} → ${ms[ms.length - 1]?.label}) · đang xem ${monthLabel(sel)} · trang này không áp khoảng ngày của bộ lọc`
     : meta
     ? `${period} (${ddmm(isoAt(from, filters.from))} → ${ddmm(isoAt(from, filters.to))}) · ${vi(new Set(filtered.map((r) => r.d[SECONDARY])).size)} ${lower(labelOf(SECONDARY))} trên ${vi(new Set(filtered.map((r) => r.d[PRIMARY])).size)} ${lower(labelOf(PRIMARY))}`
@@ -176,7 +186,9 @@ export default function DashboardPage() {
     body = <SourcePage rows={rows} meta={meta} L={L} />;
   } else if (isTime && dimRows.length) {
     body = <TimePage ms={ms} rows={dimRows} L={L} param={filters.param} sel={sel} onSel={setMonth} />;
-  } else if (!(isTime ? dimRows : filtered).length) {
+  } else if (isStay && sd && dimRows.length) {
+    body = <StayPage sd={sd} L={L} sel={staySel} onSel={setStayMonth} mode={stayMode} onMode={setStayMode} />;
+  } else if (!(noRange ? dimRows : filtered).length) {
     body = (
       <>
         <KpiBand rows={[]} prev={prev} kpiW={L.kpiW} from={from} />

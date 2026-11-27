@@ -53,3 +53,11 @@
 - 2026-11-25: người dùng đã xoá tab CMS và đổi tên tab PMS thành "JM Beach". JM Beach chạy nguồn PMS (12.803 dòng, đặt 27/08/2024 → 23/11/2026, mục tiêu ADR tự tính 1.200.000); Flora, Jade, CocoPalm, Aqua Vista vẫn là CMS.
 - 2026-11-27: Jade chuyển sang nguồn PMS (4.546 dòng, đặt từ 20/07/2024; mục tiêu ADR 830.000). Thêm nhóm kênh: `Walk- in` → Walk In, `eDream` → TA. Nhập file .xlsx vào Google Sheet: dùng "Chèn (các) trang tính mới" rồi xoá tab cũ + đổi tên (không có "Thay thế trang tính hiện tại" cho .xlsx; không bao giờ chọn "Thay thế bảng tính").
 - 2026-11-27: cả 5 khách sạn đã chuyển sang nguồn PMS (người dùng import CocoPalm, Flora, Aqua Vista). Không còn tab CMS. Mục tiêu ADR tự tính: JM Beach 1.200.000 · Jade 830.000 · CocoPalm 950.000 · Flora 830.000 · Aqua Vista 7.100.000 (biệt thự). Không có Client chưa xếp nhóm. CocoPalm có 31 dòng No Show — người dùng xác nhận vẫn bỏ như mọi khách sạn.
+
+## 2026-11-27 · Trang "Theo ngày ở"
+
+- Doanh thu / đêm phòng theo tháng ở (chia theo đêm), KPI + YoY, ma trận đặt × ở. Tháng chưa trọn: YoY không tô màu. Chưa làm: công suất phòng / RevPAR (cần số phòng bán được mỗi khách sạn) và nhịp bán so năm trước (pace). Thiết kế: `docs/2-design/stay-date.md`.
+
+## 2026-11-27 · Đổi tên trang "Theo thời gian" → "Theo ngày đặt"
+
+- Cho tương ứng với trang "Theo ngày ở": một trang theo mốc ngày đặt, một trang theo mốc ngày ở. Chỉ đổi nhãn; id trang vẫn là `time`, file vẫn là `TimePage.tsx` / `docs/2-design/time-page.md`.

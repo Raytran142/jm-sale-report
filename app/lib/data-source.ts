@@ -221,6 +221,10 @@ export function toRows(values: unknown[][]): { rows: Row[]; skipped: number; bad
   const rows: Row[] = [];
   let skipped = 0, badDates = 0, badNumbers = 0;
   const seen = new Map<string, Set<string>>(); // cột countDistinct → các giá trị đã đếm
+  // Trang "Theo ngày ở" (docs/2-design/stay-date.md): cần đủ 3 cột ngày đến / số đêm / doanh thu dòng
+  const stayCols = CFG.stay && [CFG.stay.checkin, CFG.stay.nights, CFG.stay.revenue].every((c) => idx.has(c.toLowerCase()))
+    ? CFG.stay : null;
+  const stayArr = new Map<Row, [string, number, number]>();
   for (const raw of values.slice(1)) {
     if (!raw.length || raw.every((v) => v === '' || v == null)) { skipped++; continue; }
     const date = toIsoDate(at(raw, DATE_COL), order);
@@ -249,12 +253,20 @@ export function toRows(values: unknown[][]): { rows: Row[]; skipped: number; bad
         }
       }
     }
-    rows.push({ t: 0, date, d, m, ...(ENTITY_COL ? { e: String(at(raw, ENTITY_COL) ?? '').trim() } : {}) });
+    const row: Row = { t: 0, date, d, m, ...(ENTITY_COL ? { e: String(at(raw, ENTITY_COL) ?? '').trim() } : {}) };
+    if (stayCols) {
+      // ngày ở của dòng phòng: ngày đến, số đêm, doanh thu dòng — chỉ dòng có đêm ở (huỷ = 0 đêm ⇒ bỏ)
+      const arr = toIsoDate(at(raw, stayCols.checkin), 'dmy');
+      const n = toNum(at(raw, stayCols.nights)) ?? 0, rev = toNum(at(raw, stayCols.revenue)) ?? 0;
+      if (arr && n > 0) stayArr.set(row, [arr, n, rev]);
+    }
+    rows.push(row);
   }
   if (rows.length) {
     let min = rows[0].date;
     for (const r of rows) if (r.date < min) min = r.date;
     const base = isoToUtc(min);
+    for (const [r, [arr, n, rev]] of stayArr) r.s = [Math.round((isoToUtc(arr) - base) / DAY), n, rev];
     for (const r of rows) r.t = Math.round((isoToUtc(r.date) - base) / DAY);
     rows.sort((a, b) => a.t - b.t);
   }
@@ -282,7 +294,9 @@ export async function loadData(property?: string | null): Promise<{ rows: Row[];
     values = await readSheet(tab, kind);
     if (kind === 'pms') {
       // Guest Ledger → khung cột CMS (docs/2-design/pms-source.md §4), rồi đi chung đường với tab CMS
-      const conv = pmsToCms(values, findPmsHeader(values), CFG.pms!, CFG.columns.map((c) => c.name));
+      const out = CFG.columns.map((c) => c.name);
+      if (CFG.stay && !out.includes(CFG.stay.revenue)) out.push(CFG.stay.revenue); // doanh thu dòng cho trang Theo ngày ở
+      const conv = pmsToCms(values, findPmsHeader(values), CFG.pms!, out);
       values = conv.values;
       pms = conv.stats;
     }

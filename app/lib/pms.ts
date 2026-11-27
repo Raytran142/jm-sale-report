@@ -108,6 +108,8 @@ export function pmsToCms(values: unknown[][], headerRow: number, cfg: PmsConfig,
         occupancy: `A:${num(at(r, 'Adult'))} C:${num(at(r, 'Child'))} I:0`,
         booking_total: total,
         room_night: status === 'cancelled' ? 0 : num(at(r, 'Nights')),
+        // doanh thu của RIÊNG dòng phòng này (trang "Theo ngày ở" chia theo từng đêm); huỷ = 0
+        stay_revenue: status === 'cancelled' ? 0 : num(at(r, 'Room Revenue')),
       };
       rows.push(out.map((c) => v[c] ?? ''));
     }

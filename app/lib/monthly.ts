@@ -1,4 +1,4 @@
-/* Toán của trang "Theo thời gian": gom theo tháng lịch (theo cột DATE), so tháng trước (MoM)
+/* Toán của trang "Theo ngày đặt": gom theo tháng lịch (theo cột DATE), so tháng trước (MoM)
    và cùng tháng năm trước (YoY). Không JSX, không DOM.
    Trang này BỎ QUA khoảng ngày của bộ lọc (30 ngày không đủ để so tháng) nhưng giữ bộ lọc dimension. */
 import { agg, group, sortBy } from './aggregate';

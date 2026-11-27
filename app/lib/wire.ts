@@ -23,16 +23,18 @@ export function encodeRows(rows: Row[]): Wire {
     }),
     // làm tròn 2 chữ số thập phân: bỏ nhiễu số thực (vd. 1299379024.9195402) mà không đổi số hiển thị
     ...metrics.map((m) => Math.round((r.m[m] ?? 0) * 100) / 100),
+    ...(r.s ? [r.s[0], r.s[1], Math.round(r.s[2])] : []), // ngày ở (nếu có): ngày đến, số đêm, doanh thu dòng
   ]);
   return { dims, dict, metrics, rows: out };
 }
 
 export function decodeRows(w: Wire, from: string): Row[] {
-  const nd = w.dims.length;
+  const nd = w.dims.length, base = 1 + nd + w.metrics.length;
   return w.rows.map((a) => ({
     t: a[0],
     date: isoAt(from, a[0]),
     d: Object.fromEntries(w.dims.map((d, i) => [d, w.dict[i][a[1 + i]] ?? ''])),
     m: Object.fromEntries(w.metrics.map((m, i) => [m, a[1 + nd + i]])),
+    ...(a.length >= base + 3 ? { s: [a[base], a[base + 1], a[base + 2]] as [number, number, number] } : {}),
   }));
 }

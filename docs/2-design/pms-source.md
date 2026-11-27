@@ -29,7 +29,7 @@ Theo `data-rules.md` §8, từng bước:
 5. Ngày đặt của booking = `BookedDate` sớm nhất của mã, dùng chung cho mọi dòng của mã.
 6. Doanh thu booking = tổng `Room Revenue` các dòng còn hiệu lực.
 
-Kết quả là các dòng theo đúng khung cột app đang dùng, nên mọi tính toán phía sau (Số booking, Booking huỷ, đêm phòng, ADR, mục tiêu ADR, kỳ trống = 0, trang Theo thời gian) **không phải viết lại**:
+Kết quả là các dòng theo đúng khung cột app đang dùng, nên mọi tính toán phía sau (Số booking, Booking huỷ, đêm phòng, ADR, mục tiêu ADR, kỳ trống = 0, trang Theo ngày đặt) **không phải viết lại**:
 
 | Cột app | Lấy từ PMS |
 |---|---|

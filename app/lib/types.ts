@@ -10,6 +10,7 @@ export type Row = {
   d: Record<string, string>;
   m: Record<string, number>;
   e?: string; // mã booking — chỉ có ở server khi tính ngưỡng, không gửi xuống trình duyệt
+  s?: [number, number, number]; // ngày ở của dòng phòng: [ngày đến tính theo t, số đêm, doanh thu dòng] — trang Theo ngày ở
 };
 
 export type Meta = {
@@ -43,7 +44,7 @@ export type Period = { k: number | string; label: string; n?: number; v: Agg }; 
 export type Grain = 'day' | 'week' | 'month';
 export type Trend = 'param' | 'count'; // chart xu hướng vẽ chỉ số đang chọn hay chỉ số đếm (Số booking)
 export type TableMode = 'group' | 'period'; // bảng chỉ số đầy đủ: theo nhóm hay theo kỳ
-export type PageId = 'home' | 'primary' | 'secondary' | 'time' | 'source';
+export type PageId = 'home' | 'primary' | 'secondary' | 'time' | 'stay' | 'source';
 export type Preset = 7 | 30 | 90 | 'all' | 'custom';
 
 export type Filters = {

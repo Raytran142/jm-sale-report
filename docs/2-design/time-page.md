@@ -1,4 +1,4 @@
-# Trang "Theo thời gian"
+# Trang "Theo ngày đặt" (trước đây tên "Theo thời gian")
 
 > Viết tay, **không** do `dashboard-design` sinh ra. Bốn tài liệu còn lại (`specification.md`, `design.md`, `layout.md`, `components.md`) render từ `docs/1-spec/dashboard.json` và chỉ mô tả 4 trang chuẩn; trang này nằm ngoài khuôn đó nên được ghi riêng ở đây. Sửa file này trực tiếp được, render lại không ảnh hưởng.
 

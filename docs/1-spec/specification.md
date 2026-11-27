@@ -283,3 +283,6 @@ Dashboard theo dõi cho biết *cái gì đang xảy ra*, không cho biết *vì
 - **G43 · Cao** — (2026-11-25, sửa tay) Nguồn PMS: tab import nguyên báo cáo Guest Ledger được nhận là property loại PMS và chuyển về khung cột CMS theo `data-rules.md` §8 (loại Dummy room, bỏ No Show, huỷ = mọi dòng Cancel, sửa = có dòng Cancel lẫn dòng còn hiệu lực, ngày đặt sớm nhất, doanh thu = tổng dòng còn hiệu lực, nhóm kênh theo `pms.channels`). /api/data gửi dữ liệu dạng gọn (từ điển + mảng số), nhỏ hơn ~8,5 lần, để chịu được ~30.000 dòng.  
   Vì: CMS xuất thiếu booking và không cập nhật huỷ; PMS đầy đủ (từ 9/2024, có Direct / Walk In / đại lý / Extend). Phản hồi cũ ~226 byte/dòng sẽ vượt giới hạn ~4,5 MB của Vercel ở 30.000 dòng.  
   Nếu sai: dashboard.json › pms; app/lib/pms.ts; app/lib/wire.ts
+- **G44 · Vừa** — (2026-11-27, sửa tay) Trang "Theo ngày ở": doanh thu / đêm phòng xếp theo tháng khách thực sự ở (mỗi đêm mang doanh thu dòng ÷ số đêm, kỳ ở vắt tháng chia theo đêm), KPI tháng ở + YoY, chart theo tháng với vạch năm trước, ma trận đặt × ở, bảng theo tháng ở. Không áp khoảng ngày của bộ lọc. Chi tiết: `docs/2-design/stay-date.md`.  
+  Vì: Trục ngày đặt cho biết lượng bán; cần thêm góc nhìn doanh thu rơi vào tháng nào và các tháng tới đã đặt được bao nhiêu.  
+  Nếu sai: app/lib/stay.ts; app/components/pages/StayPage.tsx; dashboard.json › stay

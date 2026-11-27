@@ -1,4 +1,4 @@
-/* Trang "Theo thời gian" — doanh thu thay đổi qua các tháng, so tháng trước (MoM) và cùng kỳ năm trước (YoY).
+/* Trang "Theo ngày đặt" — doanh thu thay đổi qua các tháng, so tháng trước (MoM) và cùng kỳ năm trước (YoY).
    Thay băng KPI chuẩn bằng băng KPI của THÁNG ĐANG CHỌN. Bỏ qua khoảng ngày của bộ lọc, giữ bộ lọc dimension.
    Bố cục giữ khung 30/70 (Row 2) và 40/60 (Row 3) như các trang khác. */
 import type { ReactNode } from 'react';
@@ -19,14 +19,14 @@ import { short } from './OverviewPage';
 const DEFAULT_ICONS: IconName[] = ['coins', 'trending-up', 'target', 'gauge', 'chart-pie'];
 
 /* Mũi tên + % có màu theo chiều tốt của chỉ số; null ⇒ "—" (kỳ so sánh không có dữ liệu). */
-function Delta({ d, better }: { d: number | null; better?: string }) {
+export function Delta({ d, better }: { d: number | null; better?: string }) {
   if (d === null) return <span className="del n">—</span>;
   const good = better === 'lower' ? d < 0 : d > 0;
   const cls = Math.abs(d) < 0.002 ? 'n' : good ? 'u' : 'd';
   return <span className={`del ${cls}`}><Icon name={d >= 0 ? 'arrow-up' : 'arrow-down'} className="lu-xs" />{pct(Math.abs(d))}</span>;
 }
 
-const signed = (d: number | null): string => (d === null ? '—' : (d >= 0 ? '+' : '−') + pct(Math.abs(d)));
+export const signed = (d: number | null): string => (d === null ? '—' : (d >= 0 ? '+' : '−') + pct(Math.abs(d)));
 
 function MonthKpis({ ms, sel, kpiW }: { ms: Month[]; sel: string; kpiW: number }) {
   const c = compareOf(ms, sel);

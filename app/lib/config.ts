@@ -86,6 +86,7 @@ export type DashboardConfig = {
   defaultDays: number;
   export?: { separator?: ',' | ';'; filename?: string };
   pms?: PmsConfig; // đọc báo cáo Guest Ledger của PMS (lib/pms.ts)
+  stay?: { checkin: string; nights: string; revenue: string }; // cột cho trang Theo ngày ở (docs/2-design/stay-date.md)
 };
 
 export const CFG = raw as unknown as DashboardConfig;
