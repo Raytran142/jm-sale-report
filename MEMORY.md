@@ -61,3 +61,10 @@
 ## 2026-11-27 · Đổi tên trang "Theo thời gian" → "Theo ngày đặt"
 
 - Cho tương ứng với trang "Theo ngày ở": một trang theo mốc ngày đặt, một trang theo mốc ngày ở. Chỉ đổi nhãn; id trang vẫn là `time`, file vẫn là `TimePage.tsx` / `docs/2-design/time-page.md`.
+
+## 2026-12-01 · Ô lọc lên header, lọc ngày ở tương lai, chọn nhiều
+
+- Bỏ drawer "Bộ lọc" (`FilterDrawer.tsx`); thay bằng `FilterBar.tsx` trên header: Chỉ số · Thời gian · OTA · Loại phòng · Trạng thái, áp dụng ngay. Giữ ô Chỉ số vì trước đây chỉ chọn được trong drawer.
+- Ô thời gian: Ngày đặt và Ngày ở là hai khoảng riêng; tương lai chỉ có ở Ngày ở (trang Theo ngày ở). Trang Theo ngày đặt khoá ô này.
+- Trạng thái thành danh sách chọn nhiều (`Filters.filter: string[]`). Lọc chéo chọn nhiều: chart dùng `facetRows` (bỏ bộ lọc của chính dimension), nhóm chưa chọn vẽ mờ.
+- Số booking / doanh thu booking / booking có ở gắn với dòng phòng đầu của booking ⇒ lọc theo loại phòng thì booking nhiều loại phòng chỉ tính ở loại của dòng đầu (chưa đổi).

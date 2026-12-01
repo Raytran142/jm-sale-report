@@ -2,7 +2,7 @@
 /* Trang dashboard: CHỈ giữ state và bố cục. Toán ở lib/aggregate.ts, hình vẽ ở components/.
    Dữ liệu tải MỘT lần từ /api/data; mọi thao tác lọc chạy trên mảng đã có trong bộ nhớ. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FilterDrawer } from '@/components/FilterDrawer';
+import { FilterBar, type FilterPop } from '@/components/FilterBar';
 import { ExportModal } from '@/components/ExportModal';
 import { GreetBar, type Chip } from '@/components/GreetBar';
 import { KpiBand } from '@/components/KpiBand';
@@ -14,12 +14,12 @@ import { DimPage } from '@/components/pages/DimPage';
 import { OverviewPage } from '@/components/pages/OverviewPage';
 import { SourcePage } from '@/components/pages/SourcePage';
 import { TimePage } from '@/components/pages/TimePage';
-import { StayPage, defaultStayMonth, type StayMode } from '@/components/pages/StayPage';
-import { stayData } from '@/lib/stay';
+import { StayPage, defaultStayMonth, rangeLabel, thisMonth, type StayMode } from '@/components/pages/StayPage';
+import { monthRange, nightsIn, stayBounds, stayData, stayTotals, yearAgoRange, type StayRange } from '@/lib/stay';
 import { defaultMonth, monthLabel, months } from '@/lib/monthly';
 import { decodeRows } from '@/lib/wire';
-import { ALERT_DIM, FILTER_DIM, PRIMARY, SECONDARY, appName, applyTargets, labelOf, lower } from '@/lib/config';
-import { alertTotal, alerts as alertsOf, applyDims, applyFilters, defaultFilters, filterCount, prevRows, type Alert } from '@/lib/aggregate';
+import { ALERT_DIM, PRIMARY, SECONDARY, appName, applyTargets, labelOf, lower } from '@/lib/config';
+import { alertTotal, alerts as alertsOf, applyDims, applyFilters, defaultFilters, facetRows, prevRows, type Alert } from '@/lib/aggregate';
 import { clockOf, ddmm, isoAt, vi } from '@/lib/format';
 import { SIDE_RAIL, SIDE_WIDE, layout } from '@/lib/tokens';
 import type { DataErr, DataOk, Filters, Grain, Meta, PageId, Row, TableMode, Trend } from '@/lib/types';
@@ -42,11 +42,10 @@ export default function DashboardPage() {
   // Điện thoại (màn hẹp): sidebar thu gọn sẵn để tấm cuộn ngang dành chỗ cho nội dung; bấm nút để mở lại.
   useEffect(() => { if (innerWidth < 768) setRail(true); }, []);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [drawer, setDrawer] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [pop, setPop] = useState<'notif' | 'acct' | 'prop' | null>(null);
+  const [pop, setPop] = useState<'notif' | 'acct' | 'prop' | FilterPop | null>(null);
   const [month, setMonth] = useState<string | null>(null); // tháng đang chọn ở trang "Theo ngày đặt"; null = mặc định
-  const [stayMonth, setStayMonth] = useState<string | null>(null); // tháng ở đang chọn ở trang "Theo ngày ở"; null = tháng hiện tại
+  const [stayPick, setStayPick] = useState<StayRange | null>(null); // khoảng ngày ở đang xem ở trang "Theo ngày ở"; null = tháng hiện tại
   const [stayMode, setStayMode] = useState<StayMode>('rev'); // trang Theo ngày ở: Doanh thu hay Đêm ở
   const req = useRef(0); // đổi property liên tục: chỉ nhận phản hồi của lần gọi cuối
   const want = useRef<string | null>(null); // property của lần gọi cuối (để "Thử lại" gọi đúng property)
@@ -69,7 +68,7 @@ export default function DashboardPage() {
       setMeta(json.meta);
       try { localStorage.setItem('property', json.meta.property); } catch { /* chế độ riêng tư: bỏ qua */ }
       // khoảng ngày mặc định tính từ NGÀY CUỐI TRONG DỮ LIỆU, không phải từ hôm nay
-      if (first) { setFilters(defaultFilters(json.meta.days)); setMonth(null); setStayMonth(null); }
+      if (first) { setFilters(defaultFilters(json.meta.days)); setMonth(null); setStayPick(null); }
       setErr(null);
       setLoad('ready');
     } catch (e) {
@@ -97,7 +96,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (document.documentElement.dataset.theme === 'dark') setTheme('dark');
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDrawer(false); setExporting(false); setPop(null); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setExporting(false); setPop(null); } };
     const onClick = (e: MouseEvent) => { if (!(e.target as Element).closest?.('.wrap')) setPop(null); };
     addEventListener('keydown', onKey);
     document.addEventListener('click', onClick);
@@ -118,14 +117,21 @@ export default function DashboardPage() {
   const days = meta?.days ?? 0;
   const from = meta?.from ?? '2000-01-01';
   const isTime = page === 'time';
-  const isStay = page === 'stay'; // trang Theo ngày ở: như trang Theo ngày đặt, không áp khoảng ngày của bộ lọc
+  const isStay = page === 'stay'; // trang Theo ngày ở: dùng khoảng ngày ở riêng (stayRange), không áp khoảng ngày đặt
   const noRange = isTime || isStay;
   const span = useMemo(() => ({ from: filters.from, to: filters.to }), [filters.from, filters.to]); // khoảng t đang lọc: chart theo kỳ điền đủ mọi kỳ
   const dimRows = useMemo(() => applyDims(rows, filters), [rows, filters]);
   const ms = useMemo(() => (meta ? months(dimRows, meta.from, meta.to) : []), [dimRows, meta]);
   const sel = month && ms.some((m) => m.k === month) ? month : defaultMonth(ms);
   const sd = useMemo(() => (meta && isStay ? stayData(dimRows, meta.from, PRIMARY) : null), [dimRows, meta, isStay]);
-  const staySel = sd ? (stayMonth && sd.months.some((m) => m.k === stayMonth) ? stayMonth : defaultStayMonth(sd)) : '';
+  const stayMax = useMemo(() => stayBounds(rows, from, thisMonth()), [rows, from]);
+  const stayRange = useMemo(() => stayPick ?? monthRange((sd && defaultStayMonth(sd)) || thisMonth()), [stayPick, sd]);
+  const stayCur = useMemo(() => (sd ? stayTotals(dimRows, from, PRIMARY, stayRange.from, stayRange.to) : null), [sd, dimRows, from, stayRange]);
+  const stayLy = useMemo(() => {
+    const y = yearAgoRange(stayRange);
+    return sd?.months.length && y.from.slice(0, 7) >= sd.months[0].k ? stayTotals(dimRows, from, PRIMARY, y.from, y.to) : null;
+  }, [sd, dimRows, from, stayRange]);
+  const facet = useMemo(() => ({ primary: facetRows(rows, filters, 'primary'), secondary: facetRows(rows, filters, 'secondary') }), [rows, filters]);
 
   const items = navItems({
     alerts: alertTotal(al),
@@ -147,18 +153,19 @@ export default function DashboardPage() {
     if (ALERT_DIM === PRIMARY) { setFilters((f) => ({ ...f, primary: a.keys, secondary: [] })); setPage('primary'); }
     else { setFilters((f) => ({ ...f, secondary: a.keys, primary: [] })); setPage('secondary'); }
   }
-  const reset = () => { setFilters(defaultFilters(days)); setPop(null); };
+  const reset = () => { setFilters(defaultFilters(days)); setStayPick(null); setPop(null); };
+  const patch = (p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p }));
 
   const chips: Chip[] = [
     ...filters.primary.map((k) => ({ key: 'p' + k, label: k, remove: () => onToggle(PRIMARY, k) })),
     ...filters.secondary.map((k) => ({ key: 's' + k, label: k, remove: () => onToggle(SECONDARY, k) })),
-    ...(FILTER_DIM && filters.filter !== 'all' ? [{ key: 'f', label: filters.filter, remove: () => setFilters((f) => ({ ...f, filter: 'all' })) }] : []),
+    ...filters.filter.map((k) => ({ key: 'f' + k, label: k, remove: () => setFilters((f) => ({ ...f, filter: f.filter.filter((x) => x !== k) })) })),
     ...(filters.losing ? [{ key: 'l', label: 'Đang lỗ', remove: () => setFilters((f) => ({ ...f, losing: false })) }] : []),
   ];
   const n = filters.to - filters.from + 1;
   const period = filters.preset === 'custom' ? `${n} ngày (tùy chọn)` : filters.preset === 'all' ? `Toàn bộ ${n} ngày` : `${n} ngày`;
-  const context = meta && isStay && sd
-    ? `Theo ngày ở · ${sd.months.length} tháng (${sd.months[0]?.label ?? '—'} → ${sd.months[sd.months.length - 1]?.label ?? '—'}) · đang xem ${monthLabel(staySel)} · trang này không áp khoảng ngày của bộ lọc`
+  const context = meta && isStay && sd && stayCur
+    ? `Theo ngày ở · ${sd.months.length} tháng (${sd.months[0]?.label ?? '—'} → ${sd.months[sd.months.length - 1]?.label ?? '—'}) · đang xem ${rangeLabel(stayRange)} (${vi(nightsIn(stayRange))} ngày)`
     : meta && isTime
     ? `${ms.length} tháng (${ms[0]?.label} → ${ms[ms.length - 1]?.label}) · đang xem ${monthLabel(sel)} · trang này không áp khoảng ngày của bộ lọc`
     : meta
@@ -186,8 +193,8 @@ export default function DashboardPage() {
     body = <SourcePage rows={rows} meta={meta} L={L} />;
   } else if (isTime && dimRows.length) {
     body = <TimePage ms={ms} rows={dimRows} L={L} param={filters.param} sel={sel} onSel={setMonth} />;
-  } else if (isStay && sd && dimRows.length) {
-    body = <StayPage sd={sd} L={L} sel={staySel} onSel={setStayMonth} mode={stayMode} onMode={setStayMode} />;
+  } else if (isStay && sd && stayCur && dimRows.length) {
+    body = <StayPage sd={sd} L={L} range={stayRange} cur={stayCur} ly={stayLy} onSel={(k) => setStayPick(monthRange(k))} mode={stayMode} onMode={setStayMode} />;
   } else if (!(noRange ? dimRows : filtered).length) {
     body = (
       <>
@@ -201,14 +208,14 @@ export default function DashboardPage() {
     body = (
       <>
         <KpiBand rows={filtered} prev={prev} kpiW={L.kpiW} from={from} span={span} />
-        {page === 'home' && <OverviewPage {...common} />}
-        {page === 'primary' && <DimPage {...common} dim={PRIMARY} shareMode={shareMode} onShareMode={setShareMode} tableMode={tableMode} onTableMode={setTableMode} />}
-        {page === 'secondary' && <DimPage {...common} dim={SECONDARY} shareMode={shareMode} onShareMode={setShareMode} tableMode={tableMode} onTableMode={setTableMode} />}
+        {page === 'home' && <OverviewPage {...common} facet={facet} picked={filters} />}
+        {page === 'primary' && <DimPage {...common} facet={facet.primary} picked={filters.primary} dim={PRIMARY} shareMode={shareMode} onShareMode={setShareMode} tableMode={tableMode} onTableMode={setTableMode} />}
+        {page === 'secondary' && <DimPage {...common} facet={facet.secondary} picked={filters.secondary} dim={SECONDARY} shareMode={shareMode} onShareMode={setShareMode} tableMode={tableMode} onTableMode={setTableMode} />}
       </>
     );
   }
 
-  const stageClass = [rail && 'rail', drawer && 'drawer', exporting && 'modal'].filter(Boolean).join(' ');
+  const stageClass = [rail && 'rail', exporting && 'modal'].filter(Boolean).join(' ');
 
   return (
     <>
@@ -224,17 +231,18 @@ export default function DashboardPage() {
           <TopBar icon={current.icon} label={current.label}
                   synced={meta ? clockOf(meta.fetchedAt) : '—'} syncing={syncing} onRefresh={() => void fetchData(false, property)}
                   alerts={al} notifOpen={pop === 'notif'} onNotif={() => setPop((p) => (p === 'notif' ? null : 'notif'))} onAlert={onAlert}
-                  onExport={() => { setDrawer(false); setPop(null); setExporting(true); }}
-                  onDrawer={() => { setExporting(false); setPop(null); setDrawer(true); }}
-                  filterCount={filterCount(filters)} />
+                  onExport={() => { setPop(null); setExporting(true); }}
+                  filterBar={load === 'ready' && !isSource && (
+                    <FilterBar filters={filters} onFilters={patch} rows={rows} days={Math.max(1, days)} from={from}
+                               mode={isStay ? 'stay' : isTime ? 'locked' : 'booked'} param={!isStay}
+                               stay={stayRange} stayMax={stayMax} onStay={setStayPick} onGoStay={() => go('stay')}
+                               pop={pop} onPop={(p) => setPop((c) => (c === p ? null : p))} />
+                  )} />
           <div id="body" className={isSource ? 'nokpi' : undefined}>
             <GreetBar context={context} chips={chips} onClear={reset} />
             {body}
           </div>
         </main>
-        <div id="scrim" onClick={() => setDrawer(false)} />
-        <FilterDrawer open={drawer} filters={filters} rows={rows} days={Math.max(1, days)} from={from}
-                      onApply={(f) => { setFilters(f); setDrawer(false); }} onClose={() => setDrawer(false)} />
         <ExportModal open={exporting} filtered={filtered} rows={rows} filters={filters} days={Math.max(1, days)} from={from}
                      property={property} onClose={() => setExporting(false)} />
       </Shell>

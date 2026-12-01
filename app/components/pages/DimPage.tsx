@@ -1,6 +1,6 @@
 /* Trang 2 và 3 · Theo một dimension — cùng bố cục, đổi dimension.
    Màu của một nhóm = hạng của nó theo chỉ số đang chọn, giữ nguyên trên cả 4 chart của trang. */
-import { GRAIN_VI, agg, byGrain, group, sortBy, valueOf } from '@/lib/aggregate';
+import { GRAIN_VI, agg, byGrain, group, sortBy, topWith, valueOf } from '@/lib/aggregate';
 import { CFG, PRIMARY, isAdditive, labelOf, lower, metric } from '@/lib/config';
 import { fmt, pct } from '@/lib/format';
 import { LGD1, LGD2, seriesColor, type Layout } from '@/lib/tokens';
@@ -12,8 +12,10 @@ import { DimTable, PeriodTable } from '../charts/Tables';
 import { TrendChart } from '../charts/TrendChart';
 import { short } from './OverviewPage';
 
-export function DimPage({ rows, L, dim, param, grain, onGrain, trend, onTrend, span, shareMode, onShareMode, tableMode, onTableMode, from, onToggle }: {
+export function DimPage({ rows, facet, picked, L, dim, param, grain, onGrain, trend, onTrend, span, shareMode, onShareMode, tableMode, onTableMode, from, onToggle }: {
   rows: Row[];
+  facet: Row[];     // dòng cho chart xếp hạng: bỏ bộ lọc của chính dimension này để còn nhóm khác mà bấm thêm
+  picked: string[]; // nhóm đang được chọn
   L: Layout;
   dim: string;
   param: string;
@@ -41,6 +43,8 @@ export function DimPage({ rows, L, dim, param, grain, onGrain, trend, onTrend, s
   const G = sortBy(group(rows, dim), param);
   const rank = new Map(G.map((g, i) => [g.k, i]));
   const colorOf = (g: Group) => seriesColor(g.v, rank.get(g.k) ?? 0);
+  const ranked = topWith(sortBy(group(facet, dim), param), picked, 7);
+  const off = (k: string) => picked.length > 0 && !picked.includes(k);
   const top = G.slice(0, 5); // 5 đường là trần đọc được của line chart
   const base = isAdditive(param) ? param : CFG.donutMetric; // donut chỉ vẽ chỉ số cộng được
   const dk = shareMode ? trendKey(base, shareMode) : base;
@@ -55,12 +59,12 @@ export function DimPage({ rows, L, dim, param, grain, onGrain, trend, onTrend, s
   return (
     <>
       <div id="row2">
-        <ChartCard width={L.a} title={`Xếp hạng ${dl}`} sub={`${p.label} · bấm để lọc`}>
+        <ChartCard width={L.a} title={`Xếp hạng ${dl}`} sub={`${p.label} · bấm để lọc, chọn được nhiều`}>
           <div className="plot">
             <RankBars w={L.p2a.w} h={L.p2a.h} pl={dim === PRIMARY ? 100 : 126} pr={76}
-                      items={G.slice(0, 7).map((g) => ({
-                        k: g.k, name: short(g.k, 14), v: g.v[param] ?? 0, lab: f(g.v[param] ?? 0), color: colorOf(g),
-                        onClick: () => onToggle(dim, g.k),
+                      items={ranked.map((g) => ({
+                        k: g.k, name: short(g.k, 14), v: g.v[param] ?? 0, lab: f(g.v[param] ?? 0), color: off(g.k) ? 'var(--series-4)' : colorOf(g),
+                        onClick: () => onToggle(dim, g.k), off: off(g.k),
                       }))} />
           </div>
         </ChartCard>

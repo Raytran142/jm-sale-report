@@ -360,8 +360,7 @@ input,select{font:inherit;color:inherit}
 @keyframes syncflash{0%{background:var(--sub2)}100%{background:transparent}}
 .sync b.flash{border-radius:5px;padding:0 3px;margin:0 -3px;animation:syncflash .7s ease}
 
-/* Nút header: pill viền hairline, nền card. Chỉ MỘT nút được tô brand —
-   "Bộ lọc", vì nó là hành động chính của một dashboard theo dõi. */
+/* Nút header: pill viền hairline, nền card. Ô lọc đang có giá trị viền brand. */
 .ibtn{position:relative;height:29px;min-width:29px;padding:0 12px;border-radius:var(--r-pill);
       border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:12px;
       display:flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap}
@@ -520,23 +519,34 @@ th.srt{cursor:pointer} th.srt:hover{color:var(--ink)}
 .lgd .li i{width:8px;height:8px;flex:0 0 8px;border-radius:2.5px}
 .lgd .li b{font-weight:400;color:var(--ink2);overflow:hidden;text-overflow:ellipsis}
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   DRAWER BỘ LỌC + SCRIM
-   Trượt từ phải, làm mờ nền phía sau, ẩn HOÀN TOÀN khi đóng (visibility, không
-   chỉ transform — nếu không thì Tab vẫn tới được mọi nút bên trong).
-   ═══════════════════════════════════════════════════════════════════════════ */
-#scrim{position:absolute;inset:0;background:rgba(10,26,63,.28);z-index:50;opacity:0;
-       pointer-events:none;transition:opacity .18s ease}
-[data-theme="dark"] #scrim{background:rgba(0,0,0,.52)}
-#drawer{position:absolute;top:0;right:0;bottom:0;width:330px;z-index:60;
-        padding:16px 18px 18px;background:var(--card);border-left:1px solid var(--line);
-        box-shadow:var(--sh-pop);display:flex;flex-direction:column;overflow-y:auto;
-        transform:translateX(100%);visibility:hidden;
-        transition:transform .26s cubic-bezier(.32,.72,0,1),visibility 0s linear .26s}
-#stage.drawer #scrim{opacity:1;pointer-events:auto}
-#stage.drawer #drawer{transform:none;visibility:visible;
-        transition:transform .26s cubic-bezier(.32,.72,0,1)}
-.grab{display:none}   /* tay nắm kiểu sheet iOS — không thuộc hệ này */
+/* ── Ô lọc trên header ────────────────────────────────────────────────────
+   Nhãn mờ + giá trị đậm; ô đang lọc viền --brand (bấm được). Popover mở xuống từ mép trái ô. */
+.fbar{display:flex;align-items:center;gap:6px;margin-left:auto;min-width:0}
+.fbar>.wrap{min-width:0}
+.fbtn{height:29px;width:100%;max-width:190px;padding:0 9px 0 11px;border-radius:var(--r-pill);border:1px solid var(--line);
+      background:var(--card);color:var(--ink);font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.fbtn:hover:not(:disabled){background:var(--sub)}
+.fbtn:disabled{opacity:.5;cursor:default}
+.fbtn.time{max-width:224px}
+.fbtn.on{border-color:var(--brand)}
+.fbtn[aria-expanded="true"]{border-color:var(--ink3)}
+.fbtn .fk{color:var(--ink3);flex:0 0 auto}
+.fbtn .fv{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.fbtn .lu{flex:0 0 auto;color:var(--ink3)}
+.fbar+.topright{margin-left:0;padding-left:9px;border-left:1px solid var(--line)}
+.pop.fpop{left:0;right:auto;width:236px;padding:6px}
+.pop.fpop.wide{width:318px}
+.fhead{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;font-size:11px;color:var(--ink3)}
+.fhead button,.flink{font-size:11.5px;color:var(--brand);font-weight:500}
+.fhead button:disabled{opacity:.35;cursor:default}
+.flist{max-height:336px;overflow-y:auto;padding:0 9px 4px}
+.fpop .fseg{margin:4px 9px 0;flex-wrap:wrap}
+.fpop .fseg button{padding:0 8px}
+.fpop .dates{margin:10px 9px 0}
+.fpop .dates label{min-width:0}
+.fpop .dates input{width:100%}
+.fnote{font-size:11px;color:var(--ink3);line-height:1.4;padding:9px 9px 6px}
+.flink{display:block;width:100%;text-align:left;padding:7px 9px;border-top:1px solid var(--line2)}
 .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
 .dh b{font-size:15px;font-weight:600;letter-spacing:-.02em}
 .fl{font-size:10px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;
@@ -561,8 +571,8 @@ th.srt{cursor:pointer} th.srt:hover{color:var(--ink)}
              font-family:var(--sans)}
 .dates input:focus{border-color:var(--brand);background:var(--card)}
 .dfoot{display:flex;gap:9px;margin-top:auto;padding-top:18px}
-/* Nút chính của drawer/modal là MỰC, không phải brand: brand đã dành cho nút
-   "Bộ lọc" ở header, và hai nút brand trên cùng một màn thì không còn nút nào
+/* Nút chính của drawer/modal là MỰC, không phải brand: brand đã dành cho ô lọc
+   đang áp dụng ở header, và hai nút brand trên cùng một màn thì không còn nút nào
    là chính nữa. */
 .dbtn{flex:1;text-align:center;font-size:12.5px;height:34px;border-radius:var(--r-sm);
       font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}

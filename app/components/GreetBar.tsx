@@ -23,12 +23,13 @@ export function GreetBar({ context, chips, onClear }: { context: string; chips: 
         <div className="gday">{context}{now ? ` · ${todayVN(now)}, ${clockVN(now)} giờ Việt Nam` : ''}</div>
       </div>
       <div className="chips">
-        {chips.map((c) => (
+        {chips.slice(0, 4).map((c) => (
           <span className="chip" key={c.key}>
             {c.label}
             <button onClick={c.remove} aria-label={`Bỏ ${c.label}`}><Icon name="x" className="lu-xs" /></button>
           </span>
         ))}
+        {chips.length > 4 && <span className="chip">+{chips.length - 4}</span>}
         {chips.length > 1 && <button className="chip" onClick={onClear}>Xoá tất cả</button>}
       </div>
     </div>

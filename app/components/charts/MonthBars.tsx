@@ -27,20 +27,21 @@ function Axis({ w, ih, max, fmt }: { w: number; ih: number; max: number; fmt: (v
 export type MonthBar = { k: string; label: string; v: number; ly: number | null; partial: boolean; tip: TipRow[]; title: string };
 
 export function MonthBars({ w, h, items, selected, onSelect, fmt }: {
-  w: number; h: number; items: MonthBar[]; selected: string; onSelect: (k: string) => void; fmt: (v: number) => string;
+  w: number; h: number; items: MonthBar[]; selected: string | string[]; onSelect: (k: string) => void; fmt: (v: number) => string;
 }) {
   const iw = Math.max(20, w - PL - PR), ih = Math.max(20, h - PT - PB);
   const n = Math.max(1, items.length), slot = iw / n, bw = Math.min(46, slot * 0.62);
   const max = maxOf(items.flatMap((i) => [i.v, i.ly ?? 0])) * 1.12;
   const y = (v: number) => PT + ih - (Math.max(0, v) / max) * ih;
   const tip = (e: MouseEvent, it: MonthBar) => showTip(e, it.title, it.tip);
-  const ticks = tickSet(n, iw, 46, [items.findIndex((it) => it.k === selected)]);
+  const sel = typeof selected === 'string' ? [selected] : selected; // khoảng ngày có thể chạm nhiều tháng
+  const ticks = tickSet(n, iw, 46, [items.findIndex((it) => it.k === sel[0])]);
   return (
     <svg width={w} height={h} onMouseLeave={hideTip}>
       <Axis w={w} ih={ih} max={max} fmt={fmt} />
       {items.map((it, i) => {
         const cx = PL + slot * i + slot / 2, top = y(it.v);
-        const on = it.k === selected;
+        const on = sel.includes(it.k);
         return (
           <g key={it.k} onClick={() => onSelect(it.k)} onMouseMove={(e) => tip(e, it)} style={{ cursor: 'pointer' }}>
             <rect x={PL + slot * i} y={PT} width={slot} height={ih} fill="transparent" />

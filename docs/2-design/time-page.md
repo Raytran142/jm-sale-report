@@ -52,7 +52,7 @@ Thanh chào ghi: số tháng, khoảng tháng, tháng đang xem, và nhắc "tra
 
 **Bảng theo tháng.** Tháng mới nhất trên cùng. Cột: Tháng · chỉ số đang chọn · Room night · ADR · MoM · YoY (MoM/YoY tính trên chỉ số đang chọn, tô xanh/đỏ). Dòng tháng đang chọn tô nền.
 
-Chỉ số của chart và bảng lấy theo lựa chọn chỉ số trong drawer bộ lọc (mặc định Doanh thu booking). Cột chồng và chênh lệch theo kênh chỉ dùng chỉ số cộng được; chọn ADR thì hai chart này dùng Doanh thu booking.
+Chỉ số của chart và bảng lấy theo lựa chọn chỉ số ở ô Chỉ số trên header (mặc định Doanh thu booking). Cột chồng và chênh lệch theo kênh chỉ dùng chỉ số cộng được; chọn ADR thì hai chart này dùng Doanh thu booking.
 
 ## 5. Tương tác
 

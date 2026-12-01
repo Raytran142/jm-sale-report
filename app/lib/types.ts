@@ -54,6 +54,6 @@ export type Filters = {
   to: number;
   primary: string[];
   secondary: string[];
-  filter: string;
+  filter: string[]; // bộ lọc phụ (trạng thái): rỗng = tất cả, chọn được nhiều
   losing: boolean;
 };

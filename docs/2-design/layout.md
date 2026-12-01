@@ -106,18 +106,9 @@ Trang 4 không có băng KPI: hai hàng còn lại giãn ra lấp 132px ở đá
 
 Ngăn với vùng nội dung bằng 1px hairline `--line`, không bằng bóng. Đáy sidebar: số dòng đang xem trên tổng số dòng, nút "Xem nguồn dữ liệu", hàng tài khoản (đổi sáng/tối, đặt lại bộ lọc).
 
-## 7 · Drawer bộ lọc
+## 7 · Ô lọc trên header
 
-Trượt từ phải, nền sau tối đi, ẩn hoàn toàn khi đóng. Thứ tự từ trên xuống:
-
-1. Chỉ số theo dõi — 4 lựa chọn: Doanh thu booking · Số booking · Room night · Giá phòng TB / đêm (ADR)
-2. Khoảng thời gian — 7 ngày · 30 ngày · 3 tháng · Toàn bộ · Tuỳ chọn, và hai ô ngày
-3. Kênh OTA — checkbox, kèm số dòng mỗi nhóm
-4. Trạng thái — danh sách thả
-5. Loại phòng — checkbox, cuộn trong khối
-6. Chân: Xoá hết · Áp dụng
-
-Hai ô ngày đặt `min`/`max` giao nhau để trình duyệt tự chặn khoảng ngược. Danh sách dài cuộn trong khối cao 140px = đúng 5 hàng 28px.
+Nằm giữa tên trang và cụm Cập nhật / Tải lại / Cảnh báo / Xuất dữ liệu, cao 29px. Bấm ô mở popover từ mép trái ô; danh sách dài cuộn trong khối 336px. Chi tiết: `components.md` §5.
 
 ## 8 · Ba cạm bẫy padding
 

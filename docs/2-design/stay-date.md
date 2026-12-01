@@ -19,7 +19,7 @@ Các trang hiện có trả lời "**bán** được bao nhiêu trong kỳ" (the
 | ADR theo ngày ở | Doanh thu theo ngày ở ÷ đêm ở |
 | Booking có ở trong kỳ | Số mã booking có ít nhất một đêm trong kỳ (một booking ở 30/9 → 3/10 được đếm ở cả tháng 9 và tháng 10) |
 | Booking huỷ | Không có đêm ở ⇒ không xuất hiện trên trang này |
-| Bộ lọc | Áp bộ lọc Kênh / Loại phòng / Trạng thái như các trang khác. **Không** áp khoảng ngày của bộ lọc (trang có trục tháng riêng, giống trang "Theo ngày đặt") |
+| Bộ lọc | Áp bộ lọc Kênh / Loại phòng / Trạng thái như các trang khác. Không áp khoảng **ngày đặt**; có ô **Ngày ở** riêng, chọn khoảng bất kỳ kể cả tương lai (xem §8) |
 
 Tổng đêm ở và tổng doanh thu theo ngày ở của toàn bộ dữ liệu **bằng đúng** tổng đêm phòng và doanh thu booking (chưa huỷ) ở các trang khác — chỉ khác cách xếp vào tháng. Đây là phép kiểm tra bắt buộc.
 
@@ -56,3 +56,10 @@ Hiện chỉ gửi ngày đặt và doanh thu theo booking. Cần gửi thêm ch
 - Tháng hiện tại và tương lai (đã đặt, còn tăng): YoY vẫn hiện số nhưng **không tô xanh / đỏ** — chưa so được với tháng đã trọn của năm trước (cần "nhịp bán", §5). Bảng theo tháng ở chỉ liệt kê tới 3 tháng tới; tháng xa hơn xem trên chart.
 - Ma trận đặt × ở hiện 6 tháng ở quanh tháng đang chọn (3 trước, 2 sau).
 - Mã: `app/lib/stay.ts` (tính), `app/components/pages/StayPage.tsx` (trang); dữ liệu ngày ở gửi kèm mỗi dòng ở `lib/wire.ts`, đọc ở `lib/data-source.ts` (khối `stay` trong `dashboard.json`), PMS ghi doanh thu từng dòng ở cột `stay_revenue` (`lib/pms.ts`).
+
+## 8 · Ô "Ngày ở" (2026-12-01)
+
+- Chọn sẵn: Tháng này · Tháng sau · 30 ngày tới · 3 tháng tới · Toàn bộ, hoặc hai ô ngày; tới hết tháng ở cuối cùng trong dữ liệu (ít nhất 3 tháng sau).
+- Băng KPI và chart theo kênh tính **đúng từng đêm trong khoảng**; YoY so cùng khoảng năm trước. Chart tháng, ma trận, bảng là số **trọn tháng**, tô các tháng mà khoảng chạm tới. Bấm cột / dòng = chọn trọn tháng đó.
+- Khoảng còn đêm từ hôm nay trở đi: ghi "còn tăng", YoY không tô màu.
+- Đã đối chiếu JM Beach với Google Sheet (01/12/2026): doanh thu ở và đêm ở của 12/2026, 20/12/26→05/01/27, Q1/2027, và Q1/2027 chỉ Premier king + Deluxe king đều khớp. "Booking có ở" đếm theo dòng phòng đầu của booking nên khi lọc theo loại phòng có thể thấp hơn (134 so với 142 ở phép thử cuối).

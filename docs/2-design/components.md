@@ -10,7 +10,7 @@ Danh mục là tập đóng: mọi component dưới đây đã có sẵn trong 
 |---|---|---|
 | Shell | toàn bộ app, 1600×900 | tấm bo góc nổi trên mặt bàn, không tràn sát mép |
 | Sidebar | logo + tên "CocoPalm Sale Dashboard", 4 mục trang, số dòng đang xem, tài khoản | mục đang chọn tô `--sub2`, không tô brand |
-| Header 46px | tên trang, giờ cập nhật, Tải lại, Cảnh báo, Xuất dữ liệu, **Bộ lọc** | "Bộ lọc" là nút brand duy nhất |
+| Header 46px | tên trang, **5 ô lọc**, giờ cập nhật, Tải lại, Cảnh báo, Xuất dữ liệu | ô đang lọc viền brand |
 | Thanh chào 52px | lời chào + kỳ đang xem + ngày giờ theo **UTC+7**; bên phải là chip bộ lọc đang áp | giờ Việt Nam, không theo giờ máy |
 | Trang giới thiệu | tên, mô tả, nút "Mở dashboard", nguồn dữ liệu | cùng shell và token với dashboard |
 
@@ -49,8 +49,8 @@ Legend nằm trên chart, căn trái, chỉ có màu ↔ tên nhóm. Bấm lát 
 
 | Component | Class | Quy tắc |
 |---|---|---|
-| Segmented control | `.seg` | Ngày/Tuần/Tháng ở card có trục thời gian; "chỉ số đang chọn / Số booking" ở 3 chart xu hướng (dùng chung cho cả 3 trang, mặc định Số booking); mặc định kỳ là Ngày; 4 chỉ số trong drawer |
-| Nút header | `.ibtn` · `.ibtn.pri` | chỉ "Bộ lọc" mang `.pri` |
+| Segmented control | `.seg` | Ngày/Tuần/Tháng ở card có trục thời gian; "chỉ số đang chọn / Số booking" ở 3 chart xu hướng (dùng chung cho cả 3 trang, mặc định Số booking); mặc định kỳ là Ngày; khoảng ngày có sẵn trong ô thời gian |
+| Nút header | `.ibtn` · `.ibtn.pri` | ô lọc dùng `.fbtn` |
 | Nút trong drawer / bảng xuất | `.dbtn.ghost` · `.dbtn.pri` | nút chính tô mực, không tô brand |
 | Checkbox | `.cbx` + `.box` | tick tô mực: chọn/không chọn không phải tốt/xấu |
 | Radio | `.rad` | phạm vi dòng trong bảng xuất |
@@ -60,11 +60,13 @@ Legend nằm trên chart, căn trái, chỉ có màu ↔ tên nhóm. Bấm lát 
 | Popover | `.pop` | cảnh báo (header), tài khoản (sidebar) |
 | Badge | `.bdg` | số nhóm trên nav; số cảnh báo tô `--warn` |
 
-## 5 · Drawer bộ lọc
+## 5 · Ô lọc trên header (`FilterBar`, sửa tay 2026-12-01, thay drawer)
 
-Chứa: 4 lựa chọn chỉ số (Doanh thu booking · Số booking · Room night · Giá phòng TB / đêm (ADR), mặc định **Doanh thu booking**) · khoảng thời gian (7 ngày · 30 ngày · 3 tháng · toàn bộ · tuỳ chọn) · kênh OTA (checkbox, kèm số dòng) · trạng thái (danh sách thả) · loại phòng (danh sách cuộn) · `Xoá hết` · `Áp dụng`.
+Năm ô: **Chỉ số** · **Thời gian** · **OTA** · **Loại phòng** · **Trạng thái**. Chọn là áp dụng ngay, không có nháp. Ba ô dimension là danh sách checkbox, **chọn được nhiều**; rỗng = tất cả.
 
-Mọi thay đổi trong drawer là nháp, chỉ áp dụng khi bấm `Áp dụng`. Mặc định mở ra là 30 ngày cuối **của dữ liệu**, không tính từ hôm nay.
+- Ô thời gian theo trang: **Ngày đặt** (Tổng quan, Theo kênh OTA, Theo loại phòng; mặc định 30 ngày cuối của dữ liệu; không có tương lai vì chưa có lượng bán), **Ngày ở** (trang Theo ngày ở; chọn được tương lai), **khoá** ở trang Theo ngày đặt (so đủ mọi tháng). Hai khoảng ngày nhớ riêng.
+- Ô Chỉ số khoá ở trang Theo ngày ở. Trang Nguồn dữ liệu không có ô lọc.
+- Lọc chéo trên chart: chart bỏ bộ lọc của chính dimension nó vẽ, nhóm chưa chọn vẽ mờ và vẫn bấm thêm được.
 
 ## 6 · Bảng xuất dữ liệu — hai bước
 

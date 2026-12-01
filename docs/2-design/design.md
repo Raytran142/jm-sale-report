@@ -66,7 +66,7 @@ Inter, dự phòng `-apple-system, Segoe UI, system-ui`. Mọi con số dùng `t
 
 ## 5 · Ba luật màu
 
-**Luật 1 — `--brand` chỉ dành cho thứ bấm được.** Nút chính, viền focus, link. Không bao giờ làm màu chuỗi dữ liệu. Mục nav đang chọn tô nền `--sub2` + chữ `--ink`, không tô brand. Mỗi màn hình đúng một nút brand: trên dashboard là nút **Bộ lọc**.
+**Luật 1 — `--brand` chỉ dành cho thứ bấm được.** Nút chính, viền focus, link. Không bao giờ làm màu chuỗi dữ liệu. Mục nav đang chọn tô nền `--sub2` + chữ `--ink`, không tô brand. Trên dashboard, ô lọc đang có giá trị viền brand.
 
 **Luật 2 — `--ok` / `--warn` / `--bad` chỉ mang nghĩa ngưỡng.** Chỉ dùng khi có một con số so với một ngưỡng. Không bao giờ làm màu chuỗi dữ liệu: "Agoda tô đỏ vì là chuỗi thứ 3" nghĩa là lúc nó thật sự vượt ngưỡng sẽ không ai nhận ra.
 
@@ -92,10 +92,10 @@ Thứ tự quyết định màu một chuỗi, đọc từ trên xuống, gặp 
 
 | Nguyên tắc | Nội dung |
 |---|---|
-| Một nút brand mỗi màn | "Bộ lọc" trên dashboard; trong drawer và bảng xuất, nút chính tô mực |
+| Brand trên màn hình | viền ô lọc đang áp; trong bảng xuất, nút chính tô mực |
 | Điều khiển một chart ở header card đó | Ngày/Tuần/Tháng, căn phải |
-| Điều khiển cả trang trong drawer | khoảng ngày, dimension, chỉ số — không có bản sao ở chỗ khác |
-| Sửa trong drawer là nháp | chỉ áp dụng khi bấm `Áp dụng` |
+| Điều khiển cả trang ở ô lọc trên header | khoảng ngày, dimension, chỉ số — không có bản sao ở chỗ khác |
+| Chọn ô lọc là áp dụng ngay | không có nháp |
 | Bốn trạng thái runtime | đang tải · lỗi + nút thử lại · có dữ liệu · không dòng nào khớp bộ lọc + gợi ý nới lọc |
 
 ## 7 · Sáng / tối

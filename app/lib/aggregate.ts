@@ -121,14 +121,14 @@ export function defaultFilters(days: number): Filters {
   return {
     param: CFG.defaultParam, preset: presetOf(n, days),
     from: Math.max(0, days - n), to: Math.max(0, days - 1),
-    primary: [], secondary: [], filter: 'all', losing: false,
+    primary: [], secondary: [], filter: [], losing: false,
   };
 }
 
 function dimsMatch(r: Row, f: Filters): boolean {
   if (f.primary.length && !f.primary.includes(r.d[PRIMARY])) return false;
   if (f.secondary.length && !f.secondary.includes(r.d[SECONDARY])) return false;
-  if (FILTER_DIM && f.filter !== 'all' && r.d[FILTER_DIM] !== f.filter) return false;
+  if (FILTER_DIM && f.filter.length && !f.filter.includes(r.d[FILTER_DIM])) return false;
   return true;
 }
 
@@ -146,15 +146,21 @@ export function applyFilters(rows: Row[], f: Filters): Row[] {
 /* Chỉ bộ lọc dimension, bỏ khoảng ngày — trang "Theo ngày đặt" cần đủ mọi tháng. */
 export const applyDims = (rows: Row[], f: Filters): Row[] => rows.filter((r) => dimsMatch(r, f));
 
+/* n nhóm đứng đầu (đã sắp), nhóm đang chọn luôn có mặt dù xếp hạng thấp. */
+export function topWith(sorted: Group[], picked: string[], n: number): Group[] {
+  const keep = new Set([...sorted.filter((g) => picked.includes(g.k)), ...sorted.filter((g) => !picked.includes(g.k))].slice(0, n).map((g) => g.k));
+  return sorted.filter((g) => keep.has(g.k));
+}
+
 /* Kỳ trước = cùng số ngày, ngay trước from, cùng bộ lọc dimension. */
 export function prevRows(rows: Row[], f: Filters): Row[] {
   const len = f.to - f.from + 1;
   return rows.filter((r) => r.t >= f.from - len && r.t <= f.from - 1 && dimsMatch(r, f));
 }
 
-export function filterCount(f: Filters): number {
-  return f.primary.length + f.secondary.length + (f.filter !== 'all' ? 1 : 0) + (f.losing ? 1 : 0);
-}
+/* Dòng cho chart LỌC CHÉO của một dimension: áp mọi bộ lọc TRỪ bộ lọc của chính dimension đó, để các nhóm chưa chọn
+   vẫn còn trên chart mà bấm thêm. */
+export const facetRows = (rows: Row[], f: Filters, dim: 'primary' | 'secondary'): Row[] => applyFilters(rows, { ...f, [dim]: [] });
 
 /* ── Cảnh báo ngưỡng ────────────────────────────────────────────────────── */
 export type Alert = { th: Threshold; label: string; tone: 'bad' | 'warn' | 'ink3'; keys: string[] };

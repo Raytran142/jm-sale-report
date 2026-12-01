@@ -1,7 +1,7 @@
 /* Bar xếp hạng: tên nhóm nằm ngay cạnh thanh nên không cần legend. Bấm một thanh = lọc chéo theo nhóm đó. */
 import { maxOf } from '@/lib/tokens';
 
-export type Bar = { k: string; name: string; v: number; lab: string; color: string; onClick?: () => void };
+export type Bar = { k: string; name: string; v: number; lab: string; color: string; onClick?: () => void; off?: boolean }; // off = đang có nhóm khác được chọn: vẽ mờ, vẫn bấm được
 
 export function RankBars({ w, h, items, pl = 118, pr = 88 }: { w: number; h: number; items: Bar[]; pl?: number; pr?: number }) {
   const iw = Math.max(20, w - pl - pr);
@@ -12,7 +12,8 @@ export function RankBars({ w, h, items, pl = 118, pr = 88 }: { w: number; h: num
       {items.map((it, i) => {
         const y = i * slot + (slot - bh) / 2, bw = Math.max(3, (Math.max(0, it.v) / max) * iw);
         return (
-          <g key={it.k} onClick={it.onClick} style={{ cursor: it.onClick ? 'pointer' : undefined }}>
+          <g key={it.k} onClick={it.onClick} style={{ cursor: it.onClick ? 'pointer' : undefined, opacity: it.off ? 0.4 : undefined }}>
+            {it.onClick && <rect x={0} y={i * slot} width={w} height={slot} fill="transparent" />}
             <title>{`${it.k} · ${it.lab}`}</title>
             <text x={pl - 11} y={y + bh / 2 + 4} textAnchor="end" fontSize={12} style={{ fill: 'var(--label)' }}>{it.name}</text>
             <rect x={pl} y={y} width={iw} height={bh} rx={5} style={{ fill: 'var(--fill4)' }} />

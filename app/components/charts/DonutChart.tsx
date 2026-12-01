@@ -1,6 +1,6 @@
 /* Donut tỷ trọng. Chỉ dùng cho chỉ số CỘNG ĐƯỢC (chi phí, doanh thu) — tỷ trọng của một tỷ lệ là vô nghĩa.
    Bấm một lát = lọc theo nhóm đó. */
-export type Slice = { k: string; v: number; lab: string; color: string; onClick?: () => void };
+export type Slice = { k: string; v: number; lab: string; color: string; onClick?: () => void; off?: boolean };
 
 export function DonutChart({ w, h, items, center }: { w: number; h: number; items: Slice[]; center: [string, string] }) {
   const size = Math.max(80, Math.min(w, h) - 6), r = size / 2, ir = r * 0.64, cx = w / 2, cy = h / 2;
@@ -24,7 +24,7 @@ export function DonutChart({ w, h, items, center }: { w: number; h: number; item
           d = `M${pt(r, s)} A${r} ${r} 0 ${lg} 1 ${pt(r, e)} L${pt(ir, e)} A${ir} ${ir} 0 ${lg} 0 ${pt(ir, s)}Z`;
         }
         return (
-          <path key={it.k} d={d} fillRule="evenodd" style={{ fill: it.color, stroke: 'var(--bg)', cursor: it.onClick ? 'pointer' : undefined }}
+          <path key={it.k} d={d} fillRule="evenodd" style={{ fill: it.color, stroke: 'var(--bg)', opacity: it.off ? 0.28 : undefined, cursor: it.onClick ? 'pointer' : undefined }}
                 strokeWidth={2} onClick={it.onClick}>
             <title>{`${it.k} · ${it.lab}`}</title>
           </path>
