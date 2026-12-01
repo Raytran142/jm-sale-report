@@ -68,3 +68,8 @@
 - Ô thời gian: Ngày đặt và Ngày ở là hai khoảng riêng; tương lai chỉ có ở Ngày ở (trang Theo ngày ở). Trang Theo ngày đặt khoá ô này.
 - Trạng thái thành danh sách chọn nhiều (`Filters.filter: string[]`). Lọc chéo chọn nhiều: chart dùng `facetRows` (bỏ bộ lọc của chính dimension), nhóm chưa chọn vẽ mờ.
 - Số booking / doanh thu booking / booking có ở gắn với dòng phòng đầu của booking ⇒ lọc theo loại phòng thì booking nhiều loại phòng chỉ tính ở loại của dòng đầu (chưa đổi).
+
+## 2026-12-01 · Khung đăng nhập thay trang giới thiệu
+
+- Trang `/` là khung tên đăng nhập / mật khẩu; chưa đăng nhập thì `/dashboard` chuyển về `/`, `/api/data` trả 401 (`app/proxy.ts`, kiểm lại trong `app/api/data/route.ts`). Phiên là cookie httpOnly ký HMAC, 30 ngày; đổi mật khẩu là hết hiệu lực mọi phiên. Đăng xuất ở menu tài khoản dưới sidebar.
+- Tài khoản ở biến môi trường `DASHBOARD_USER` (mặc định `jm`) và `DASHBOARD_PASSWORD` — repo công khai nên không ghi mật khẩu vào code hay tài liệu. Thiếu `DASHBOARD_PASSWORD`: trên máy không hỏi, trên Vercel khoá hết ⇒ **đặt biến trên Vercel trước khi push**.

@@ -110,6 +110,7 @@ export function Sidebar({
             </button>
             <button className="r" onClick={() => onPage('source')}><Icon name="database" className="lu-sm" />Nguồn dữ liệu</button>
             <button className="r" onClick={onReset}><Icon name="rotate-ccw" className="lu-sm" />Đặt lại bộ lọc</button>
+            <button className="r" onClick={() => void fetch('/api/logout', { method: 'POST' }).then(() => { location.href = '/'; })}><Icon name="log-out" className="lu-sm" />Đăng xuất</button>
           </div>
         </div>
       </div>

@@ -60,6 +60,7 @@ export default function DashboardPage() {
     try {
       const q = property ? `?property=${encodeURIComponent(property)}` : '';
       const res = await fetch('/api/data' + q, { cache: 'no-store' });
+      if (res.status === 401) { location.href = '/'; return; } // hết phiên đăng nhập
       const json = (await res.json()) as DataOk | DataErr;
       if (id !== req.current) return;
       if ('error' in json) throw json;
