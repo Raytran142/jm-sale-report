@@ -287,7 +287,16 @@
     }
   ],
   "alerts": {
-    "dim": "room_type_name"
+    "dim": "room_type_name",
+    "lastBooking": { "minPerYear": 12, "quantile": 0.9, "minDays": 3, "highFactor": 2, "channels": ["Booking.com", "Airbnb", "Expedia", "Agoda"] },
+    "pace": { "horizons": [30, 60, 90], "lyOffset": 364, "minLead": 90, "warn": 0.15, "high": 0.3 },
+    "cancel": { "window": 30, "base": 90, "warnPts": 10, "highPts": 20, "minCancels": 10 },
+    "airbnb": {
+      "channel": "Airbnb",
+      "pace": { "minLy": 20000000 },
+      "share": { "window": 30, "base": 90, "warnPts": 5, "highPts": 10, "minBase": 0.05 },
+      "adr": { "window": 30, "base": 90, "warn": 0.15, "high": 0.25, "minBookings": 5 }
+    }
   },
   "defaultDays": 30,
   "export": {
@@ -302,6 +311,16 @@
     ],
     "cancelStatus": "Cancel",
     "unmapped": "Chưa xếp nhóm",
+    "roomTypeFixes": [
+      {
+        "property": "Aqua Vista",
+        "from": "Villa 3 BR Garden View",
+        "to": "Villa 3 BR Sea View",
+        "arrivalFrom": "2026-01-01",
+        "arrivalTo": "2026-01-31",
+        "note": "T1/2026 đổi mã phòng trên Sophia: Guest Ledger ghi Garden View nhưng báo cáo Doanh thu theo loại phòng tính vào Sea View (chốt 2026-12-03)"
+      }
+    ],
     "channels": {
       "BOOKING.COM": "Booking.com",
       "Airbnb": "Airbnb",

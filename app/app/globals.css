@@ -320,6 +320,7 @@ input,select{font:inherit;color:inherit}
           font-variant-numeric:tabular-nums}
 .nav.on .bdg{background:var(--card);border:1px solid var(--line)}
 .nav .bdg.alert{color:var(--warn);background:var(--warn-bg)}
+.nav .bdg.alert.high{color:var(--bad);background:var(--bad-bg)}
 
 /* ── Đáy sidebar: đồng hồ dữ liệu + hàng tài khoản ─────────────────────────
    Tài khoản chuyển từ góc trên phải (bản Liquid Glass) xuống đây. Lý do:

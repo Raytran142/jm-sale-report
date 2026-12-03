@@ -14,12 +14,14 @@ import { DimPage } from '@/components/pages/DimPage';
 import { OverviewPage } from '@/components/pages/OverviewPage';
 import { SourcePage } from '@/components/pages/SourcePage';
 import { TimePage } from '@/components/pages/TimePage';
+import { ALL_ALERTS, AlertsPage, type AlertSel } from '@/components/pages/AlertsPage';
+import type { AlertKind, AlertsResult, SaleAlert } from '@/lib/alerts';
 import { StayPage, defaultStayMonth, rangeLabel, thisMonth, type StayMode } from '@/components/pages/StayPage';
 import { monthRange, nightsIn, stayBounds, stayData, stayTotals, yearAgoRange, type StayRange } from '@/lib/stay';
 import { defaultMonth, monthLabel, months } from '@/lib/monthly';
 import { decodeRows } from '@/lib/wire';
-import { ALERT_DIM, PRIMARY, SECONDARY, appName, applyTargets, labelOf, lower } from '@/lib/config';
-import { alertTotal, alerts as alertsOf, applyDims, applyFilters, defaultFilters, facetRows, prevRows, type Alert } from '@/lib/aggregate';
+import { PRIMARY, SECONDARY, appName, applyTargets, labelOf, lower } from '@/lib/config';
+import { applyDims, applyFilters, defaultFilters, facetRows, presetOf, prevRows } from '@/lib/aggregate';
 import { clockOf, ddmm, isoAt, vi } from '@/lib/format';
 import { SIDE_RAIL, SIDE_WIDE, layout } from '@/lib/tokens';
 import type { DataErr, DataOk, Filters, Grain, Meta, PageId, Row, TableMode, Trend } from '@/lib/types';
@@ -49,6 +51,11 @@ export default function DashboardPage() {
   const [stayMode, setStayMode] = useState<StayMode>('rev'); // trang Theo ngày ở: Doanh thu hay Đêm ở
   const req = useRef(0); // đổi property liên tục: chỉ nhận phản hồi của lần gọi cuối
   const want = useRef<string | null>(null); // property của lần gọi cuối (để "Thử lại" gọi đúng property)
+  // Trang Cảnh báo (docs/2-design/alerts.md): tính ở server cho MỌI property, tải song song với dữ liệu trang
+  const [alertsRes, setAlertsRes] = useState<AlertsResult | null>(null);
+  const [alertsErr, setAlertsErr] = useState<string | null>(null);
+  const [alertSel, setAlertSel] = useState<AlertSel>(ALL_ALERTS);
+  const after = useRef<((m: Meta) => void) | null>(null); // việc làm tiếp sau khi tải xong property mới (nút "Xem" của cảnh báo)
 
   /* first = tải mới (mở trang hoặc đổi property): đặt lại bộ lọc và tháng vì nhóm của property khác nhau.
      property = tab muốn xem; null ⇒ server chọn mặc định. Property đang xem được nhớ trong localStorage. */
@@ -70,6 +77,7 @@ export default function DashboardPage() {
       try { localStorage.setItem('property', json.meta.property); } catch { /* chế độ riêng tư: bỏ qua */ }
       // khoảng ngày mặc định tính từ NGÀY CUỐI TRONG DỮ LIỆU, không phải từ hôm nay
       if (first) { setFilters(defaultFilters(json.meta.days)); setMonth(null); setStayPick(null); }
+      if (first && after.current) { after.current(json.meta); after.current = null; }
       setErr(null);
       setLoad('ready');
     } catch (e) {
@@ -81,11 +89,25 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const fetchAlerts = useCallback(async () => {
+    try {
+      const res = await fetch('/api/alerts', { cache: 'no-store' });
+      if (res.status === 401) { location.href = '/'; return; }
+      const json = (await res.json()) as AlertsResult | DataErr;
+      if ('error' in json) throw new Error(json.error);
+      setAlertsRes(json);
+      setAlertsErr(null);
+    } catch (e) {
+      setAlertsErr(e instanceof Error ? e.message : 'Không gọi được /api/alerts');
+    }
+  }, []);
+
   useEffect(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem('property'); } catch { /* bỏ qua */ }
     void fetchData(true, saved);
-  }, [fetchData]);
+    void fetchAlerts();
+  }, [fetchData, fetchAlerts]);
 
   useEffect(() => { if (meta) document.title = appName(meta.property); }, [meta]);
 
@@ -113,11 +135,11 @@ export default function DashboardPage() {
 
   const filtered = useMemo(() => applyFilters(rows, filters), [rows, filters]);
   const prev = useMemo(() => prevRows(rows, filters), [rows, filters]);
-  const al = useMemo(() => alertsOf(filtered, rows), [filtered, rows]);
   const L = useMemo(() => layout(rail ? SIDE_RAIL : SIDE_WIDE), [rail]);
   const days = meta?.days ?? 0;
   const from = meta?.from ?? '2000-01-01';
   const isTime = page === 'time';
+  const isAlerts = page === 'alerts';
   const isStay = page === 'stay'; // trang Theo ngày ở: dùng khoảng ngày ở riêng (stayRange), không áp khoảng ngày đặt
   const noRange = isTime || isStay;
   const span = useMemo(() => ({ from: filters.from, to: filters.to }), [filters.from, filters.to]); // khoảng t đang lọc: chart theo kỳ điền đủ mọi kỳ
@@ -135,7 +157,8 @@ export default function DashboardPage() {
   const facet = useMemo(() => ({ primary: facetRows(rows, filters, 'primary'), secondary: facetRows(rows, filters, 'secondary') }), [rows, filters]);
 
   const items = navItems({
-    alerts: alertTotal(al),
+    alerts: alertsRes?.alerts.length ?? 0,
+    alertsHigh: alertsRes?.alerts.some((a) => a.level === 'high'),
     primary: new Set(rows.map((r) => r.d[PRIMARY])).size,
     secondary: new Set(rows.map((r) => r.d[SECONDARY])).size,
   });
@@ -147,12 +170,31 @@ export default function DashboardPage() {
     if (dim === PRIMARY) setFilters((f) => ({ ...f, primary: toggleIn(f.primary, key) }));
     else if (dim === SECONDARY) setFilters((f) => ({ ...f, secondary: toggleIn(f.secondary, key) }));
   }
-  function onAlert(a: Alert) {
+  // chuông: sang trang Cảnh báo, lọc sẵn loại đã bấm
+  function onAlert(kind: AlertKind | null) {
+    setAlertSel({ ...ALL_ALERTS, kinds: kind ? [kind] : [] });
+    go('alerts');
+  }
+  // nút "Xem" của một cảnh báo: đổi sang property của nó rồi mở đúng trang + bộ lọc (alerts.md §6)
+  function onGoAlert(a: SaleAlert) {
+    const apply = (m: Meta) => {
+      const g = a.go;
+      const last = (n: number): Partial<Filters> => ({ from: Math.max(0, m.days - n), to: m.days - 1, preset: presetOf(n, m.days) });
+      const base = { ...defaultFilters(m.days), primary: [] as string[], secondary: [] as string[] };
+      const slot = (dim: string) => (dim === PRIMARY ? 'primary' : 'secondary');
+      const also = g.page !== 'home' && g.also ? { [slot(g.also.dim)]: [g.also.key] } : {};
+      if (g.page === 'dim') {
+        setFilters({ ...base, ...last(g.days), ...also, [slot(g.dim)]: [g.key] });
+        setPage(slot(g.dim));
+      } else if (g.page === 'stay') {
+        setFilters({ ...base, ...also }); setStayPick({ from: g.from, to: g.to }); setPage('stay');
+      } else {
+        setFilters({ ...base, ...last(g.days) }); setPage('home');
+      }
+    };
     setPop(null);
-    if (!a.keys.length) return;
-    // bấm cảnh báo = lọc tới đúng các nhóm đó + nhảy sang trang của dimension đó
-    if (ALERT_DIM === PRIMARY) { setFilters((f) => ({ ...f, primary: a.keys, secondary: [] })); setPage('primary'); }
-    else { setFilters((f) => ({ ...f, secondary: a.keys, primary: [] })); setPage('secondary'); }
+    if (meta && a.property === meta.property) apply(meta);
+    else { after.current = apply; void fetchData(true, a.property); }
   }
   const reset = () => { setFilters(defaultFilters(days)); setStayPick(null); setPop(null); };
   const patch = (p: Partial<Filters>) => setFilters((f) => ({ ...f, ...p }));
@@ -165,7 +207,11 @@ export default function DashboardPage() {
   ];
   const n = filters.to - filters.from + 1;
   const period = filters.preset === 'custom' ? `${n} ngày (tùy chọn)` : filters.preset === 'all' ? `Toàn bộ ${n} ngày` : `${n} ngày`;
-  const context = meta && isStay && sd && stayCur
+  const context = isAlerts
+    ? alertsRes
+      ? `Cảnh báo bán hàng · ${alertsRes.properties.length} property · ${alertsRes.alerts.length} cảnh báo · trang này không dùng bộ lọc trên header`
+      : 'Cảnh báo bán hàng · đang tính cho mọi property'
+    : meta && isStay && sd && stayCur
     ? `Theo ngày ở · ${sd.months.length} tháng (${sd.months[0]?.label ?? '—'} → ${sd.months[sd.months.length - 1]?.label ?? '—'}) · đang xem ${rangeLabel(stayRange)} (${vi(nightsIn(stayRange))} ngày)`
     : meta && isTime
     ? `${ms.length} tháng (${ms[0]?.label} → ${ms[ms.length - 1]?.label}) · đang xem ${monthLabel(sel)} · trang này không áp khoảng ngày của bộ lọc`
@@ -190,6 +236,8 @@ export default function DashboardPage() {
         </div>
       </div>
     );
+  } else if (isAlerts) {
+    body = <AlertsPage res={alertsRes} err={alertsErr} L={L} sel={alertSel} onSel={setAlertSel} onGo={onGoAlert} />;
   } else if (isSource) {
     body = <SourcePage rows={rows} meta={meta} L={L} />;
   } else if (isTime && dimRows.length) {
@@ -230,17 +278,17 @@ export default function DashboardPage() {
                  propOpen={pop === 'prop'} onPropToggle={() => setPop((p) => (p === 'prop' ? null : 'prop'))} />
         <main id="main">
           <TopBar icon={current.icon} label={current.label}
-                  synced={meta ? clockOf(meta.fetchedAt) : '—'} syncing={syncing} onRefresh={() => void fetchData(false, property)}
-                  alerts={al} notifOpen={pop === 'notif'} onNotif={() => setPop((p) => (p === 'notif' ? null : 'notif'))} onAlert={onAlert}
+                  synced={meta ? clockOf(meta.fetchedAt) : '—'} syncing={syncing} onRefresh={() => { void fetchData(false, property); void fetchAlerts(); }}
+                  alerts={alertsErr ? [] : alertsRes?.alerts ?? null} notifOpen={pop === 'notif'} onNotif={() => setPop((p) => (p === 'notif' ? null : 'notif'))} onAlert={onAlert}
                   onExport={() => { setPop(null); setExporting(true); }}
-                  filterBar={load === 'ready' && !isSource && (
+                  filterBar={load === 'ready' && !isSource && !isAlerts && (
                     <FilterBar filters={filters} onFilters={patch} rows={rows} days={Math.max(1, days)} from={from}
                                mode={isStay ? 'stay' : isTime ? 'locked' : 'booked'} param={!isStay}
                                stay={stayRange} stayMax={stayMax} onStay={setStayPick} onGoStay={() => go('stay')}
                                pop={pop} onPop={(p) => setPop((c) => (c === p ? null : p))} />
                   )} />
           <div id="body" className={isSource ? 'nokpi' : undefined}>
-            <GreetBar context={context} chips={chips} onClear={reset} />
+            <GreetBar context={context} chips={isAlerts ? [] : chips} onClear={reset} />
             {body}
           </div>
         </main>

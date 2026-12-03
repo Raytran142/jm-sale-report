@@ -73,3 +73,17 @@
 
 - Trang `/` là khung tên đăng nhập / mật khẩu; chưa đăng nhập thì `/dashboard` chuyển về `/`, `/api/data` trả 401 (`app/proxy.ts`, kiểm lại trong `app/api/data/route.ts`). Phiên là cookie httpOnly ký HMAC, 30 ngày; đổi mật khẩu là hết hiệu lực mọi phiên. Đăng xuất ở menu tài khoản dưới sidebar.
 - Tài khoản ở biến môi trường `DASHBOARD_USER` (mặc định `jm`) và `DASHBOARD_PASSWORD` — repo công khai nên không ghi mật khẩu vào code hay tài liệu. Thiếu `DASHBOARD_PASSWORD`: trên máy không hỏi, trên Vercel khoá hết ⇒ **đặt biến trên Vercel trước khi push**.
+
+## 2026-12-03 · Aqua Vista T1/2026: gộp Garden View vào Sea View
+
+- Sophia đổi mã phòng nên Guest Ledger ghi 4 booking T1/2026 là "Villa 3 BR Garden View", còn báo cáo Doanh thu theo loại phòng của Sophia tính vào Sea View. Người dùng chốt: chỉ gộp trong tháng 1/2026 (theo ngày đến).
+- Cài bằng khối `pms.roomTypeFixes` trong `dashboard.json` (lib/pms.ts). Lệch loại phòng tháng khác ⇒ thêm quy tắc, không sửa code.
+
+## 2026-12-03 · Trang "Cảnh báo"
+
+- Tab cuối nhóm Phân tích, badge (đỏ khi có mức Cao) và chuông header đếm cảnh báo của **mọi property**; thay phần cảnh báo ngưỡng cũ (`alerts()` trong aggregate.ts luôn rỗng vì chỉ có ngưỡng `target`). Thiết kế + kết quả đối chiếu: `docs/2-design/alerts.md`.
+- 4 loại, người dùng chọn: A loại phòng / B kênh chưa có booking mới (N = max(3, p90 khoảng cách giữa các ngày có booking trong 365 ngày), Cao khi ≥ 2N; không xét nếu < 12 ngày có booking/năm; B **chỉ xét Booking.com, Airbnb, Expedia, Agoda** — người dùng chốt 03/12, các kênh khác như Walk In, TA, Trip.com, Traveloka không quan trọng) · C doanh thu đã đặt 30/60/90 ngày tới so cùng thời điểm năm trước (−15% / −30%) · D tỷ lệ huỷ theo ngày huỷ 30 ngày so 90 ngày trước (+10 / +20 điểm, ≥ 10 huỷ). Ngưỡng ở khối `alerts` của dashboard.json.
+- Cảnh báo riêng Airbnb (loại `airbnb`, chốt 03/12): E1 loại phòng chưa có booking Airbnb (nhịp như A) · E2 nhịp bán Airbnb so năm trước (như C, năm trước ≥ 20 tr) · E3 tỷ phần doanh thu Airbnb 30n so 90n trước (−5 / −10 điểm, nền ≥ 5%) · E4 giá Airbnb theo loại phòng 30n so 90n trước (−15% / −25%, ≥ 5 booking mỗi kỳ). Cấu hình `alerts.airbnb`; chi tiết alerts.md §10.
+- Mốc tính = ngày cuối dữ liệu từng property, không phải hôm nay. Tính ở server (`/api/alerts`, `lib/alerts.ts`), chỉ trả danh sách cảnh báo.
+- Ngày huỷ = `LastUpdated` muộn nhất của booking huỷ (`pms.ts` → `cancelled_date`, `cancel_revenue`); data-rules.md §8.
+- Chưa chốt: CocoPalm có mở cửa từ 26/09/2025 không (nếu có thì xét được C cho CocoPalm; hiện "Không xét"). C/D chỉ đối chiếu độc lập được với JM Beach (file Guest Ledger trên máy).

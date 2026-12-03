@@ -273,6 +273,24 @@ export function toRows(values: unknown[][]): { rows: Row[]; skipped: number; bad
   return { rows, skipped, badDates, badNumbers, header };
 }
 
+/* Trang Cảnh báo (docs/2-design/alerts.md): đọc MỌI tab PMS song song, chuyển về khung cột CMS kèm cột
+   ngày ở và cột của booking huỷ (cancelled_date, cancel_revenue). Trả về bảng 2 chiều cho lib/alerts.ts.
+   Tab CMS (khung cột cũ) không có ngày huỷ ⇒ không xét. Một tab lỗi không làm hỏng các tab khác. */
+export async function loadAllPms(): Promise<{ property: string; values?: unknown[][]; error?: string }[]> {
+  if (CFG.source.type !== 'sheets' || !CFG.pms) return [];
+  const found = (await listProperties()).filter((p) => p.kind === 'pms');
+  const out = CFG.columns.map((c) => c.name);
+  for (const c of [CFG.stay?.revenue, 'cancelled_date', 'cancel_revenue']) if (c && !out.includes(c)) out.push(c);
+  return Promise.all(found.map(async ({ name }) => {
+    try {
+      const values = await readSheet(name, 'pms');
+      return { property: name, values: pmsToCms(values, findPmsHeader(values), CFG.pms!, out, name).values };
+    } catch (e) {
+      return { property: name, error: e instanceof Error ? e.message : 'Không đọc được tab' };
+    }
+  }));
+}
+
 /* property: tên tab muốn xem. Không có / không hợp lệ ⇒ source.sheet nếu còn là property, không thì tab đầu tiên. */
 export async function loadData(property?: string | null): Promise<{ rows: Row[]; meta: Meta }> {
   let properties: string[], tab: string, values: unknown[][], kind: SourceKind = 'cms';
@@ -296,7 +314,7 @@ export async function loadData(property?: string | null): Promise<{ rows: Row[];
       // Guest Ledger → khung cột CMS (docs/2-design/pms-source.md §4), rồi đi chung đường với tab CMS
       const out = CFG.columns.map((c) => c.name);
       if (CFG.stay && !out.includes(CFG.stay.revenue)) out.push(CFG.stay.revenue); // doanh thu dòng cho trang Theo ngày ở
-      const conv = pmsToCms(values, findPmsHeader(values), CFG.pms!, out);
+      const conv = pmsToCms(values, findPmsHeader(values), CFG.pms!, out, tab);
       values = conv.values;
       pms = conv.stats;
     }

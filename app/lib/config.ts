@@ -1,6 +1,7 @@
 /* Cấu hình dashboard — nạp từ lib/dashboard.config.json.
    File JSON đó là bản chép của docs/1-spec/dashboard.json (skill dashboard-design viết, bạn duyệt).
    Muốn đổi KPI, ngưỡng, nhãn: sửa docs/1-spec/dashboard.json rồi chạy lại scaffold. Đừng sửa số ở đây. */
+import type { AlertsConfig } from './alerts';
 import raw from './dashboard.config.json';
 import type { IconName } from './icons';
 import type { PmsConfig } from './pms';
@@ -82,7 +83,7 @@ export type DashboardConfig = {
     secondaryIcon?: IconName;
   };
   thresholds: Threshold[];
-  alerts?: { dim?: string };
+  alerts?: { dim?: string } & Partial<AlertsConfig>; // dim: cột của lọc 'đang lỗ' (cũ) · còn lại: trang Cảnh báo (docs/2-design/alerts.md)
   defaultDays: number;
   export?: { separator?: ',' | ';'; filename?: string };
   pms?: PmsConfig; // đọc báo cáo Guest Ledger của PMS (lib/pms.ts)

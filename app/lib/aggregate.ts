@@ -4,10 +4,9 @@
    2 · Cột ATTRIBUTE (ngân sách, công suất…) lặp ở mọi dòng của một thực thể ⇒ MAX theo thực thể rồi mới cộng.
    3 · Cột ảnh chụp (agg 'last' / 'avg', ví dụ headcount) không cộng qua ngày. */
 import {
-  ALERT_DIM, CFG, COLUMNS, FILTER_DIM, LOSS, METRICS, PRIMARY, SECONDARY, labelOf, lower, meets, metric,
-  type Threshold,
+  ALERT_DIM, CFG, COLUMNS, FILTER_DIM, LOSS, METRICS, PRIMARY, SECONDARY, labelOf, lower, meets,
 } from './config';
-import { fmt, isoAt, ddmm } from './format';
+import { isoAt, ddmm } from './format';
 import type { Agg, Filters, Grain, Group, Meta, Period, Preset, Row } from './types';
 
 const SUM_COLS = COLUMNS.filter((c) => c.role === 'METRIC' && (c.agg ?? 'sum') === 'sum').map((c) => c.name);
@@ -161,32 +160,6 @@ export function prevRows(rows: Row[], f: Filters): Row[] {
 /* Dòng cho chart LỌC CHÉO của một dimension: áp mọi bộ lọc TRỪ bộ lọc của chính dimension đó, để các nhóm chưa chọn
    vẫn còn trên chart mà bấm thêm. */
 export const facetRows = (rows: Row[], f: Filters, dim: 'primary' | 'secondary'): Row[] => applyFilters(rows, { ...f, [dim]: [] });
-
-/* ── Cảnh báo ngưỡng ────────────────────────────────────────────────────── */
-export type Alert = { th: Threshold; label: string; tone: 'bad' | 'warn' | 'ink3'; keys: string[] };
-
-export function alertLabel(t: Threshold): string {
-  if (t.alert) return t.alert;
-  const m = metric(t.metric);
-  if (t.kind === 'loss') return `${labelOf(ALERT_DIM)} đang lỗ`;
-  if (t.kind === 'resource') return `${m.label} ${t.op} ${fmt(m.format, t.value)}`;
-  return `${m.label} vượt ${fmt(m.format, t.value)}`;
-}
-
-export function alerts(filtered: Row[], all: Row[]): Alert[] {
-  const out: Alert[] = [];
-  const present = group(filtered, ALERT_DIM);
-  for (const t of CFG.thresholds) {
-    if (t.kind === 'target') continue;
-    const life = METRICS[t.metric]?.window === 'all';
-    const base = life ? new Map(group(all, ALERT_DIM).map((g) => [g.k, g.v])) : null;
-    const keys = present.filter((g) => meets((base?.get(g.k) ?? g.v)[t.metric], t)).map((g) => g.k);
-    out.push({ th: t, label: alertLabel(t), tone: t.kind === 'loss' ? 'bad' : t.kind === 'unit_cost' ? 'warn' : 'ink3', keys });
-  }
-  return out;
-}
-
-export const alertTotal = (as: Alert[]): number => as.reduce((s, a) => s + a.keys.length, 0);
 
 /* ── Ngưỡng tính riêng cho từng property ───────────────────────────────────
    Ngưỡng có rule p75 / p25 / median_x1.25 được tính lại trên dữ liệu của property đang xem (giá trị chỉ số

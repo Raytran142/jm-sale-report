@@ -7,15 +7,17 @@ import type { PageId } from '@/lib/types';
 import type { IconName } from '@/lib/icons';
 import { Icon } from './Icon';
 
-export type NavItem = { id: PageId; label: string; icon: IconName; group: string; badge?: number; alert?: boolean };
+export type NavItem = { id: PageId; label: string; icon: IconName; group: string; badge?: number; alert?: boolean; high?: boolean };
 
-export function navItems(counts: { alerts: number; primary: number; secondary: number }): NavItem[] {
+export function navItems(counts: { alerts: number; alertsHigh?: boolean; primary: number; secondary: number }): NavItem[] {
   return [
-    { id: 'home', label: 'Tổng quan', icon: 'layout-dashboard', group: 'Phân tích', badge: counts.alerts || undefined, alert: true },
+    { id: 'home', label: 'Tổng quan', icon: 'layout-dashboard', group: 'Phân tích' },
     { id: 'primary', label: 'Theo ' + lower(labelOf(CFG.pages.primary)), icon: CFG.pages.primaryIcon ?? 'chart-pie', group: 'Phân tích', badge: counts.primary },
     { id: 'secondary', label: 'Theo ' + lower(labelOf(CFG.pages.secondary)), icon: CFG.pages.secondaryIcon ?? 'target', group: 'Phân tích', badge: counts.secondary },
     { id: 'time', label: 'Theo ngày đặt', icon: 'trending-up', group: 'Phân tích' },
     { id: 'stay', label: 'Theo ngày ở', icon: 'clock', group: 'Phân tích' },
+    // badge = số cảnh báo của MỌI property (docs/2-design/alerts.md §6)
+    { id: 'alerts', label: 'Cảnh báo', icon: 'triangle-alert', group: 'Phân tích', badge: counts.alerts || undefined, alert: true, high: counts.alertsHigh },
     { id: 'source', label: 'Nguồn dữ liệu', icon: 'database', group: 'Hệ thống' },
   ];
 }
@@ -54,7 +56,7 @@ export function Sidebar({
       <button key={p.id} className={page === p.id ? 'nav on' : 'nav'} onClick={() => onPage(p.id)} title={p.label}>
         <span className="ic"><Icon name={p.icon} /></span>
         <span className="nvt">{p.label}</span>
-        {p.badge ? <span className={p.alert ? 'bdg alert' : 'bdg'}>{p.badge}</span> : null}
+        {p.badge ? <span className={p.alert ? (p.high ? 'bdg alert high' : 'bdg alert') : 'bdg'}>{p.badge}</span> : null}
       </button>,
     );
   }
