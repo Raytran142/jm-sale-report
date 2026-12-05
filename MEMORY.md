@@ -79,6 +79,14 @@
 - Sophia đổi mã phòng nên Guest Ledger ghi 4 booking T1/2026 là "Villa 3 BR Garden View", còn báo cáo Doanh thu theo loại phòng của Sophia tính vào Sea View. Người dùng chốt: chỉ gộp trong tháng 1/2026 (theo ngày đến).
 - Cài bằng khối `pms.roomTypeFixes` trong `dashboard.json` (lib/pms.ts). Lệch loại phòng tháng khác ⇒ thêm quy tắc, không sửa code.
 
+## 2026-12-03 · Trang "Hỏi AI" (commit 05/12; cần biến ANTHROPIC_API_KEY trên Vercel)
+
+- Người dùng chọn: Claude chỉ gọi công cụ truy vấn trên server (dùng lại aggregate/stay, không gửi dòng booking sang Anthropic) · Claude Opus 5.5 (05/12 đổi sang Sonnet 5.5, xem dưới) · vòng lặp trong route `/api/ask` của Next.js · hỏi được mọi khách sạn, mặc định khách sạn đang xem.
+- Câu hỏi không nói mốc ngày ⇒ theo **ngày đặt**; chỉ dùng ngày ở khi câu hỏi nói rõ. Giới hạn **30 câu / ngày** cho cả dashboard. Khoá `ANTHROPIC_API_KEY` người dùng tự dán.
+- 2026-12-05: người dùng chuyển sang **Claude Sonnet 5.5** (`claude-sonnet-5-5`) cho rẻ. Đo thật: ~0,01–0,03 USD / câu. 10 câu mẫu đúng số 10/10. Chữ Claude viết trước khi gọi công cụ bị xoá (sự kiện `clear`).
+- Thiết kế, cài đặt, kết quả đối chiếu (8/8 khớp sheet): `docs/2-design/ask-ai.md`. File chính: `app/api/ask/route.ts`, `lib/ask/*`, `components/pages/AskPage.tsx`.
+- Ngày "theo ngày đặt" = `BookedDate` sớm nhất của mã booking, không phụ thuộc trạng thái; trạng thái chỉ quyết định có cộng doanh thu (người dùng hỏi lại 03/12, đã giải thích).
+
 ## 2026-12-03 · Trang "Cảnh báo"
 
 - Tab cuối nhóm Phân tích, badge (đỏ khi có mức Cao) và chuông header đếm cảnh báo của **mọi property**; thay phần cảnh báo ngưỡng cũ (`alerts()` trong aggregate.ts luôn rỗng vì chỉ có ngưỡng `target`). Thiết kế + kết quả đối chiếu: `docs/2-design/alerts.md`.

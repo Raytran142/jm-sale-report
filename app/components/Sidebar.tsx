@@ -18,6 +18,7 @@ export function navItems(counts: { alerts: number; alertsHigh?: boolean; primary
     { id: 'stay', label: 'Theo ngày ở', icon: 'clock', group: 'Phân tích' },
     // badge = số cảnh báo của MỌI property (docs/2-design/alerts.md §6)
     { id: 'alerts', label: 'Cảnh báo', icon: 'triangle-alert', group: 'Phân tích', badge: counts.alerts || undefined, alert: true, high: counts.alertsHigh },
+    { id: 'ask', label: 'Hỏi AI', icon: 'message-circle', group: 'Phân tích' }, // docs/2-design/ask-ai.md
     { id: 'source', label: 'Nguồn dữ liệu', icon: 'database', group: 'Hệ thống' },
   ];
 }

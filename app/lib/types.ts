@@ -44,7 +44,7 @@ export type Period = { k: number | string; label: string; n?: number; v: Agg }; 
 export type Grain = 'day' | 'week' | 'month';
 export type Trend = 'param' | 'count'; // chart xu hướng vẽ chỉ số đang chọn hay chỉ số đếm (Số booking)
 export type TableMode = 'group' | 'period'; // bảng chỉ số đầy đủ: theo nhóm hay theo kỳ
-export type PageId = 'home' | 'primary' | 'secondary' | 'time' | 'stay' | 'alerts' | 'source';
+export type PageId = 'home' | 'primary' | 'secondary' | 'time' | 'stay' | 'alerts' | 'ask' | 'source';
 export type Preset = 7 | 30 | 90 | 'all' | 'custom';
 
 export type Filters = {

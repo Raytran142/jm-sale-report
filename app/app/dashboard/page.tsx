@@ -15,6 +15,7 @@ import { OverviewPage } from '@/components/pages/OverviewPage';
 import { SourcePage } from '@/components/pages/SourcePage';
 import { TimePage } from '@/components/pages/TimePage';
 import { ALL_ALERTS, AlertsPage, type AlertSel } from '@/components/pages/AlertsPage';
+import { AskPage, type AskMsg } from '@/components/pages/AskPage';
 import type { AlertKind, AlertsResult, SaleAlert } from '@/lib/alerts';
 import { StayPage, defaultStayMonth, rangeLabel, thisMonth, type StayMode } from '@/components/pages/StayPage';
 import { monthRange, nightsIn, stayBounds, stayData, stayTotals, yearAgoRange, type StayRange } from '@/lib/stay';
@@ -56,6 +57,7 @@ export default function DashboardPage() {
   const [alertsErr, setAlertsErr] = useState<string | null>(null);
   const [alertSel, setAlertSel] = useState<AlertSel>(ALL_ALERTS);
   const after = useRef<((m: Meta) => void) | null>(null); // việc làm tiếp sau khi tải xong property mới (nút "Xem" của cảnh báo)
+  const [askMsgs, setAskMsgs] = useState<AskMsg[]>([]); // hội thoại trang Hỏi AI: giữ khi chuyển tab, mất khi tải lại trang
 
   /* first = tải mới (mở trang hoặc đổi property): đặt lại bộ lọc và tháng vì nhóm của property khác nhau.
      property = tab muốn xem; null ⇒ server chọn mặc định. Property đang xem được nhớ trong localStorage. */
@@ -140,6 +142,7 @@ export default function DashboardPage() {
   const from = meta?.from ?? '2000-01-01';
   const isTime = page === 'time';
   const isAlerts = page === 'alerts';
+  const isAsk = page === 'ask'; // trang Hỏi AI: không dùng bộ lọc trên header
   const isStay = page === 'stay'; // trang Theo ngày ở: dùng khoảng ngày ở riêng (stayRange), không áp khoảng ngày đặt
   const noRange = isTime || isStay;
   const span = useMemo(() => ({ from: filters.from, to: filters.to }), [filters.from, filters.to]); // khoảng t đang lọc: chart theo kỳ điền đủ mọi kỳ
@@ -207,7 +210,9 @@ export default function DashboardPage() {
   ];
   const n = filters.to - filters.from + 1;
   const period = filters.preset === 'custom' ? `${n} ngày (tùy chọn)` : filters.preset === 'all' ? `Toàn bộ ${n} ngày` : `${n} ngày`;
-  const context = isAlerts
+  const context = isAsk
+    ? `Hỏi AI · tra dữ liệu của mọi khách sạn (mặc định ${property ?? 'property đang xem'}) · mặc định tính theo ngày đặt · trang này không dùng bộ lọc trên header`
+    : isAlerts
     ? alertsRes
       ? `Cảnh báo bán hàng · ${alertsRes.properties.length} property · ${alertsRes.alerts.length} cảnh báo · trang này không dùng bộ lọc trên header`
       : 'Cảnh báo bán hàng · đang tính cho mọi property'
@@ -236,6 +241,8 @@ export default function DashboardPage() {
         </div>
       </div>
     );
+  } else if (isAsk) {
+    body = <AskPage msgs={askMsgs} setMsgs={setAskMsgs} property={property} />;
   } else if (isAlerts) {
     body = <AlertsPage res={alertsRes} err={alertsErr} L={L} sel={alertSel} onSel={setAlertSel} onGo={onGoAlert} />;
   } else if (isSource) {
@@ -281,14 +288,14 @@ export default function DashboardPage() {
                   synced={meta ? clockOf(meta.fetchedAt) : '—'} syncing={syncing} onRefresh={() => { void fetchData(false, property); void fetchAlerts(); }}
                   alerts={alertsErr ? [] : alertsRes?.alerts ?? null} notifOpen={pop === 'notif'} onNotif={() => setPop((p) => (p === 'notif' ? null : 'notif'))} onAlert={onAlert}
                   onExport={() => { setPop(null); setExporting(true); }}
-                  filterBar={load === 'ready' && !isSource && !isAlerts && (
+                  filterBar={load === 'ready' && !isSource && !isAlerts && !isAsk && (
                     <FilterBar filters={filters} onFilters={patch} rows={rows} days={Math.max(1, days)} from={from}
                                mode={isStay ? 'stay' : isTime ? 'locked' : 'booked'} param={!isStay}
                                stay={stayRange} stayMax={stayMax} onStay={setStayPick} onGoStay={() => go('stay')}
                                pop={pop} onPop={(p) => setPop((c) => (c === p ? null : p))} />
                   )} />
           <div id="body" className={isSource ? 'nokpi' : undefined}>
-            <GreetBar context={context} chips={isAlerts ? [] : chips} onClear={reset} />
+            <GreetBar context={context} chips={isAlerts || isAsk ? [] : chips} onClear={reset} />
             {body}
           </div>
         </main>
