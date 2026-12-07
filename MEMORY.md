@@ -95,3 +95,7 @@
 - Mốc tính = ngày cuối dữ liệu từng property, không phải hôm nay. Tính ở server (`/api/alerts`, `lib/alerts.ts`), chỉ trả danh sách cảnh báo.
 - Ngày huỷ = `LastUpdated` muộn nhất của booking huỷ (`pms.ts` → `cancelled_date`, `cancel_revenue`); data-rules.md §8.
 - Chưa chốt: CocoPalm có mở cửa từ 26/09/2025 không (nếu có thì xét được C cho CocoPalm; hiện "Không xét"). C/D chỉ đối chiếu độc lập được với JM Beach (file Guest Ledger trên máy).
+
+## 2026-12-05 · Đường xu hướng trên chart theo kênh / loại phòng
+
+- Người dùng chọn "TB 7 ngày + đường thẳng": khi chart còn một đường thì vẽ TB 7 ngày (chế độ Ngày) và đường thẳng gạch đứt; chú thích ghi `↗ đầu → cuối/kỳ (%)` cho mọi đường. Tuần / tháng chỉ tính kỳ đủ ngày. Chi tiết `docs/2-design/trend-line.md`. Trang Tổng quan cũng bật (người dùng đồng ý cùng ngày).

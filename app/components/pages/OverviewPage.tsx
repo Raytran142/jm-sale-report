@@ -2,7 +2,8 @@
 import { GRAIN_VI, agg, byGrain, group, sortBy, topWith, valueOf } from '@/lib/aggregate';
 import { CFG, PRIMARY, SECONDARY, isAdditive, labelOf, lower, metric, thresholdsOf } from '@/lib/config';
 import { fmt, pct } from '@/lib/format';
-import { LGD2, seriesColor, type Layout } from '@/lib/tokens';
+import { LGD1, LGD2, seriesColor, type Layout } from '@/lib/tokens';
+import { fullPeriods, guideSub, trendNote } from '@/lib/trend';
 import type { Grain, Row, Trend } from '@/lib/types';
 import { ChartCard, Controls, GrainSeg, Legend, TrendSeg, trendKey } from '../ChartCard';
 import { DonutChart } from '../charts/DonutChart';
@@ -48,6 +49,10 @@ export function OverviewPage({ rows, facet, picked, L, param, grain, onGrain, tr
     k: g.k, v: Math.max(0, g.v[dk] ?? 0), lab: fmt(dm.format, g.v[dk] ?? 0), color: seriesColor(g.v, i),
     onClick: () => onToggle(PRIMARY, g.k), off: offP(g.k),
   }));
+  // Đường xu hướng (docs/2-design/trend-line.md): một đường tổng ⇒ luôn có TB 7 ngày + đường thẳng khi đủ kỳ
+  const values = periods.map((x) => valueOf(x.v, tk));
+  const full = fullPeriods(periods.map((x) => x.k), grain, span, from);
+  const tn = trendNote(values, full, { grain, int: tm.format === 'int', better: tm.better, f: ft });
   const bad = CFG.matrixMetrics.filter((k) => thresholdsOf(k).some((t) => t.kind === 'unit_cost') || metric(k).better === 'lower').map((k) => metric(k).label);
 
   return (
@@ -59,11 +64,13 @@ export function OverviewPage({ rows, facet, picked, L, param, grain, onGrain, tr
             <DonutChart w={L.p2a.w} h={L.p2a.h - LGD2} items={slices} center={center} />
           </div>
         </ChartCard>
-        <ChartCard width={L.b} title={`Xu hướng ${tm.label}`} sub={`Theo ${lower(GRAIN_VI[grain])} · đưa chuột lên chart để xem chi tiết`}
-                   right={<Controls><TrendSeg param={param} trend={trend} onTrend={onTrend} /><GrainSeg grain={grain} onGrain={onGrain} /></Controls>}>
+        <ChartCard width={L.b} title={`Xu hướng ${tm.label}`} sub={`Theo ${lower(GRAIN_VI[grain])}${tn.fit ? guideSub(grain) : ' · đưa chuột lên chart để xem chi tiết'}`}
+                   right={<Controls><TrendSeg param={param} trend={trend} onTrend={onTrend} /><GrainSeg grain={grain} onGrain={onGrain} /></Controls>}
+                   legend={<Legend items={[{ name: tm.label, color: 'var(--focus)', note: tn.note, tone: tn.tone }]} />}>
           <div className="plot">
-            <TrendChart w={L.p2b.w} h={L.p2b.h} labels={periods.map((x) => x.label)} fmt={ft} int={tm.format === 'int'}
-                        series={[{ name: tm.label, color: 'var(--focus)', area: true, values: periods.map((x) => valueOf(x.v, tk)) }]} />
+            <TrendChart w={L.p2b.w} h={L.p2b.h - LGD1} labels={periods.map((x) => x.label)} fmt={ft} int={tm.format === 'int'}
+                        guide={{ ma: grain === 'day' ? 7 : undefined, maLabel: 'TB 7 ngày', full }}
+                        series={[{ name: tm.label, color: 'var(--focus)', area: true, values }]} />
           </div>
         </ChartCard>
       </div>

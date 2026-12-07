@@ -3,6 +3,7 @@
 import { GRAIN_VI, agg, byGrain, group, sortBy, topWith, valueOf } from '@/lib/aggregate';
 import { CFG, PRIMARY, isAdditive, labelOf, lower, metric } from '@/lib/config';
 import { fmt, pct } from '@/lib/format';
+import { fullPeriods, guideSub, trendNote } from '@/lib/trend';
 import { LGD1, LGD2, seriesColor, type Layout } from '@/lib/tokens';
 import type { Grain, Group, Row, TableMode, Trend } from '@/lib/types';
 import { ChartCard, Controls, GrainSeg, Legend, MetricSeg, TrendSeg, trendKey } from '../ChartCard';
@@ -56,6 +57,11 @@ export function DimPage({ rows, facet, picked, L, dim, param, grain, onGrain, tr
     return { name: g.k, color: colorOf(g), width: 2, values: periods.map((x) => m.get(x.k) ?? null) };
   });
 
+  // Xu hướng từng đường (docs/2-design/trend-line.md)
+  const full = fullPeriods(periods.map((x) => x.k), grain, span, from);
+  const lineNote = (values: (number | null)[]) => trendNote(values, full, { grain, int: tm.format === 'int', better: tm.better, f: ft });
+  const single = lines.length === 1 && !!lineNote(lines[0].values).fit;
+
   return (
     <>
       <div id="row2">
@@ -68,11 +74,12 @@ export function DimPage({ rows, facet, picked, L, dim, param, grain, onGrain, tr
                       }))} />
           </div>
         </ChartCard>
-        <ChartCard width={L.b} title={`${tm.label} theo ${dl} qua thời gian`} sub={`Top ${top.length} · theo ${lower(GRAIN_VI[grain])}`}
+        <ChartCard width={L.b} title={`${tm.label} theo ${dl} qua thời gian`} sub={`Top ${top.length} · theo ${lower(GRAIN_VI[grain])}${single ? guideSub(grain) : ''}`}
                    right={<Controls><TrendSeg param={param} trend={trend} onTrend={onTrend} /><GrainSeg grain={grain} onGrain={onGrain} /></Controls>}
-                   legend={<Legend items={lines.map((l) => ({ name: l.name, color: l.color }))} />}>
+                   legend={<Legend items={lines.map((l) => { const t = lineNote(l.values); return { name: l.name, color: l.color, note: t.note, tone: t.tone }; })} />}>
           <div className="plot">
-            <TrendChart w={L.p2b.w} h={L.p2b.h - LGD1} labels={periods.map((x) => x.label)} series={lines} fmt={ft} int={tm.format === 'int'} />
+            <TrendChart w={L.p2b.w} h={L.p2b.h - LGD1} labels={periods.map((x) => x.label)} series={lines} fmt={ft} int={tm.format === 'int'}
+                        guide={{ ma: grain === 'day' ? 7 : undefined, maLabel: 'TB 7 ngày', full }} />
           </div>
         </ChartCard>
       </div>

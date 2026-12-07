@@ -15,7 +15,7 @@ Sale Dashboard/
 │   ├── data-rules.md  # Quy tắc dữ liệu đặt phòng (đọc trước khi đụng tới số liệu)
 │   ├── 1-spec/        # Đặc tả yêu cầu (specification.md)
 │   └── 2-design/      # Thiết kế: design.md, layout.md, components.md (do skill sinh)
-│                      #   + time-page.md, multi-property.md, pms-source.md, stay-date.md, alerts.md, ask-ai.md (viết tay)
+│                      #   + time-page.md, multi-property.md, pms-source.md, stay-date.md, alerts.md, ask-ai.md, trend-line.md (viết tay)
 └── app/               # Mã nguồn Next.js (TypeScript, Tailwind, App Router, không dùng src/)
     ├── app/           # Thư mục route của App Router
     └── public/        # Tài nguyên tĩnh

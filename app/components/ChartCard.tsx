@@ -69,11 +69,13 @@ export const Controls = ({ children }: { children: ReactNode }) => (
 );
 
 /* Legend: chỉ màu ↔ tên nhóm, không kèm số. Chỉ donut (two = 2 hàng, 44px) và line nhiều đường (24px). */
-export function Legend({ items, two }: { items: { name: string; color: string }[]; two?: boolean }) {
+/* note: chữ nhỏ sau tên (vd. hướng xu hướng "↗ 3,3 → 3,8/ngày (+14%)"), tô bằng tone. */
+export function Legend({ items, two }: { items: { name: string; color: string; note?: string; tone?: string }[]; two?: boolean }) {
   return (
     <div className={two ? 'lgd two' : 'lgd'}>
       {items.map((i) => (
-        <span className="li" key={i.name}><i style={{ background: i.color }} /><b>{i.name}</b></span>
+        <span className="li" key={i.name}><i style={{ background: i.color }} /><b>{i.name}</b>
+          {i.note ? <b style={{ color: i.tone ?? 'var(--ink3)', fontWeight: 600, flex: '0 0 auto' }}>{i.note}</b> : null}</span>
       ))}
     </div>
   );
