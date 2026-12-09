@@ -70,3 +70,44 @@ Hiện chỉ gửi ngày đặt và doanh thu theo booking. Cần gửi thêm ch
 - **Bảng dưới phải** có nút `Tháng ở | Loại phòng`. Bảng loại phòng: mỗi loại phòng một dòng, gồm Doanh thu ở, Đêm ở, ADR, Tỷ trọng doanh thu, YoY doanh thu (so với cùng khoảng năm trước), dòng Tổng. Số tính đúng khoảng ngày ở trên header (`stayTotals` với dimension loại phòng), cùng cách chia theo đêm như phần còn lại của trang ⇒ đối chiếu được với báo cáo "Doanh thu theo loại phòng" của Sophia.
 - Không có cột Booking có ở: trình duyệt không nhận mã booking nên không đếm riêng được booking cho từng loại phòng.
 - Đã đối chiếu: Aqua Vista T1/2026 = Villa 2 BR 220.969.700 đ · 45 đêm, Villa 3 BR Sea View 163.692.613 đ · 22 đêm (khớp Sophia).
+
+## 9 · % OCC và RevPAR (duyệt và làm 2026-12-09)
+
+### 9.1 Quy tắc (người dùng đã chốt)
+- **OCC = đêm phòng đã bán ÷ đêm phòng sẵn có**, tính trên **toàn bộ phòng** (không trừ phòng sửa chữa — dữ liệu không có). **RevPAR = doanh thu ở ÷ đêm phòng sẵn có.**
+- **Dummy room không tính**, ở cả tử số và mẫu số. Dòng huỷ / No Show không tính. Dòng chưa xếp phòng (`Un-Assign`) vẫn là đã bán.
+- **Phòng ghép** (số phòng dạng `206-207`, `209 - 210`: Family connecting, Apartment ở JM Beach) chiếm 2 phòng vật lý ⇒ mỗi đêm tính **2 đêm phòng** vào tử số OCC. Doanh thu ở, Đêm ở, ADR ở các chỗ khác **giữ nguyên** (1 dòng = 1 đêm phòng như hiện nay).
+- **Chỉ OCC cả property** (phương án a). Một phòng vật lý được bán dưới nhiều hạng (JM Beach 201–206 Deluxe King / Twin, 204–205 Deluxe / Premier King; Aqua Vista V12A Sea / Garden View) nên hạng phòng không có số phòng cố định ⇒ bảng theo loại phòng hiện **tỷ trọng đêm ở**, không hiện OCC.
+
+### 9.2 Số phòng (đã xác nhận 2026-12-09, lập từ cột `Room No`)
+
+| Property | Số phòng |
+|---|---|
+| JM Beach | 39 (101–105, 201–210, 301–310, 401–410, 501–504) |
+| Jade | 13 |
+| Aqua Vista | 11 (V02 V12A V49 V52 V58 V64 V67 V71, VeLa, Artela, An) |
+| CocoPalm | 14 |
+| Flora | 15 |
+
+**Lưu ở:** khối `pms.rooms` trong `dashboard.json` (`{ "JM Beach": 39, … }`). Số phòng hiếm khi đổi; đổi thì sửa một dòng và deploy. Cách khác là tab "Inventory" trong sheet (sửa không cần deploy) — chỉ đáng khi số phòng đổi thường xuyên. Property chưa có số phòng ⇒ OCC / RevPAR hiện "—".
+
+**Mẫu số theo ngày mở bán:** đêm phòng sẵn có = số phòng × số ngày của khoảng, **bắt đầu từ ngày đến sớm nhất trong dữ liệu của property** (vd. Flora 29/05/2026) để tháng mở cửa không bị kéo thấp. Không cần nhập ngày mở.
+
+### 9.3 Bộ lọc
+OCC = đêm phòng đã bán **của các dòng đang lọc** ÷ đêm phòng sẵn có của **cả property**. Không lọc ⇒ OCC thật; lọc kênh / loại phòng ⇒ **OCC đóng góp** của nhóm đó (vd. Airbnb đóng góp 32 điểm OCC). Khi có lọc, nhãn KPI ghi "OCC (đóng góp)".
+
+### 9.4 Hiển thị trên trang "Theo ngày ở"
+1. **Băng KPI (5 thẻ):** Doanh thu ở · Đêm ở · **OCC** · ADR · **RevPAR**, YoY so cùng khoảng năm trước. "Booking có ở" và "Đặt trước TB" chuyển xuống bảng theo tháng ở (thành cột).
+2. **Chart theo tháng:** nút `Doanh thu | Đêm ở | OCC`; với OCC trục Y là %, tháng tương lai là OCC đã đặt (on-the-books).
+3. **Bảng theo tháng ở:** thêm cột OCC, RevPAR, Đặt trước TB.
+4. **Bảng theo loại phòng:** thêm cột Tỷ trọng đêm ở (không có OCC — §9.1).
+5. Ma trận đặt × ở và chart kênh / loại phòng: giữ nguyên.
+
+### 9.5 Dữ liệu và kiểm tra
+- `lib/pms.ts` ghi thêm số phòng vật lý của dòng (2 nếu `Room No` là phòng ghép, không thì 1) vào bộ ngày ở `r.s` ⇒ `[ngày đến, số đêm, doanh thu dòng, số phòng]`. `stayData` / `stayTotals` cộng thêm `roomNights` (đêm × số phòng).
+- Đối chiếu trước khi báo xong: OCC của vài tháng / property tính thẳng từ sheet (từng đêm, phòng ghép × 2) khớp app; kiểm thêm một tháng với báo cáo công suất của Sophia nếu bạn có.
+
+### 9.6 Đã làm và đối chiếu (2026-12-09)
+- Cột mới `stay_rooms` (`lib/pms.ts` `physRooms`; `stay.rooms` trong `dashboard.json`) → phần tử thứ 4 của `r.s` và của dòng wire. `capacityOf` / `occ` / `revpar` ở `lib/stay.ts`.
+- Chế độ OCC của chart tháng chỉ áp cho chart tháng; chart kênh / loại phòng và ma trận khi đó hiện Đêm ở. KPI OCC so cùng kỳ bằng **điểm %**.
+- Khớp số tính thẳng từ sheet (từng đêm, phòng ghép × 2): JM Beach T1/T6/T11 2026 = 94,2% / 95,9% / 65,2%; Aqua Vista 19,6% / 47,9% / 30,0%; Flora T5/2026 (mở 29/05) 2,2%, T6 77,3%, T11 69,6%; RevPAR cùng các tháng khớp.

@@ -11,6 +11,7 @@ export type PmsConfig = {
   channels: Record<string, string>; // Client → nhóm kênh
   /* Sửa tên loại phòng ghi sai trong PMS (vd. đổi mã phòng giữa chừng khiến Guest Ledger và báo cáo
      "Doanh thu theo loại phòng" lệch nhau). Áp cho dòng của property (tên tab) có ngày đến trong [arrivalFrom, arrivalTo]. */
+  rooms?: Record<string, number>; // số phòng vật lý của từng property (tên tab) — mẫu số % OCC (stay-date.md §9)
   roomTypeFixes?: { property: string; from: string; to: string; arrivalFrom: string; arrivalTo: string; note?: string }[];
 };
 
@@ -50,6 +51,11 @@ function serialToIso(v: unknown): string {
   m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   return '';
+}
+/* Số phòng vật lý trong ô Room No: các phần ngăn bởi "-" mà phần nào cũng có chữ số (206-207 ⇒ 2). */
+export function physRooms(v: unknown): number {
+  const parts = String(v ?? '').trim().split(/\s*-\s*/);
+  return parts.length > 1 && parts.every((p) => /\d/.test(p)) ? parts.length : 1;
 }
 const num = (v: unknown): number => {
   const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/,/g, ''));
@@ -123,6 +129,8 @@ export function pmsToCms(values: unknown[][], headerRow: number, cfg: PmsConfig,
         room_night: status === 'cancelled' ? 0 : num(at(r, 'Nights')),
         // doanh thu của RIÊNG dòng phòng này (trang "Theo ngày ở" chia theo từng đêm); huỷ = 0
         stay_revenue: status === 'cancelled' ? 0 : num(at(r, 'Room Revenue')),
+        // số phòng vật lý của dòng: phòng ghép ("206-207", "209 - 210") = 2 — tử số % OCC; "Un-Assign" = 1
+        stay_rooms: status === 'cancelled' ? 0 : physRooms(at(r, 'Room No')),
         cancelled_date: cancelled,
         // doanh thu dòng của booking huỷ — trang Cảnh báo dựng lại "đã có trên sổ" năm trước (alerts.md §4 C)
         cancel_revenue: status === 'cancelled' ? num(at(r, 'Room Revenue')) : 0,

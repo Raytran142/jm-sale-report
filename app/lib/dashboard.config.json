@@ -311,6 +311,13 @@
     ],
     "cancelStatus": "Cancel",
     "unmapped": "Chưa xếp nhóm",
+    "rooms": {
+      "JM Beach": 39,
+      "Jade": 13,
+      "Aqua Vista": 11,
+      "CocoPalm": 14,
+      "Flora": 15
+    },
     "roomTypeFixes": [
       {
         "property": "Aqua Vista",
@@ -358,6 +365,7 @@
   "stay": {
     "checkin": "checkin_date",
     "nights": "room_night",
-    "revenue": "stay_revenue"
+    "revenue": "stay_revenue",
+    "rooms": "stay_rooms"
   }
 }

@@ -10,7 +10,7 @@ export type Row = {
   d: Record<string, string>;
   m: Record<string, number>;
   e?: string; // mã booking — chỉ có ở server khi tính ngưỡng, không gửi xuống trình duyệt
-  s?: [number, number, number]; // ngày ở của dòng phòng: [ngày đến tính theo t, số đêm, doanh thu dòng] — trang Theo ngày ở
+  s?: [number, number, number, number?]; // ngày ở của dòng phòng: [ngày đến tính theo t, số đêm, doanh thu dòng, số phòng vật lý (thiếu = 1)] — trang Theo ngày ở
 };
 
 export type Meta = {

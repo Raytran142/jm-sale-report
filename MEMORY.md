@@ -103,3 +103,8 @@
 ## 2026-12-09 · Doanh thu theo loại phòng theo ngày ở
 
 - Người dùng chọn đặt trên trang "Theo ngày ở" (không thêm mốc ngày ở vào trang "Theo loại phòng"): nút `Kênh OTA | Loại phòng` ở chart trái, nút `Tháng ở | Loại phòng` ở bảng dưới phải. Chi tiết: `docs/2-design/stay-date.md` mục "Chia theo loại phòng".
+
+## 2026-12-09 · % OCC và RevPAR trên trang Theo ngày ở
+
+- Người dùng chốt: OCC trên toàn bộ phòng, bỏ Dummy room, phòng ghép tính 2 đêm phòng, chỉ OCC cả property (phương án a), số phòng 39/13/11/14/15 lưu ở `pms.rooms`.
+- KPI trang Theo ngày ở: Doanh thu ở · Đêm ở · % OCC · ADR · RevPAR; Booking có ở và Đặt trước TB chuyển thành cột của bảng theo tháng ở. Có lọc ⇒ "OCC (đóng góp)". Chi tiết `docs/2-design/stay-date.md` §9.
