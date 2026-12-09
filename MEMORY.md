@@ -99,3 +99,7 @@
 ## 2026-12-05 · Đường xu hướng trên chart theo kênh / loại phòng
 
 - Người dùng chọn "TB 7 ngày + đường thẳng": khi chart còn một đường thì vẽ TB 7 ngày (chế độ Ngày) và đường thẳng gạch đứt; chú thích ghi `↗ đầu → cuối/kỳ (%)` cho mọi đường. Tuần / tháng chỉ tính kỳ đủ ngày. Chi tiết `docs/2-design/trend-line.md`. Trang Tổng quan cũng bật (người dùng đồng ý cùng ngày).
+
+## 2026-12-09 · Doanh thu theo loại phòng theo ngày ở
+
+- Người dùng chọn đặt trên trang "Theo ngày ở" (không thêm mốc ngày ở vào trang "Theo loại phòng"): nút `Kênh OTA | Loại phòng` ở chart trái, nút `Tháng ở | Loại phòng` ở bảng dưới phải. Chi tiết: `docs/2-design/stay-date.md` mục "Chia theo loại phòng".

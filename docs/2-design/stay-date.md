@@ -63,3 +63,10 @@ Hiện chỉ gửi ngày đặt và doanh thu theo booking. Cần gửi thêm ch
 - Băng KPI và chart theo kênh tính **đúng từng đêm trong khoảng**; YoY so cùng khoảng năm trước. Chart tháng, ma trận, bảng là số **trọn tháng**, tô các tháng mà khoảng chạm tới. Bấm cột / dòng = chọn trọn tháng đó.
 - Khoảng còn đêm từ hôm nay trở đi: ghi "còn tăng", YoY không tô màu.
 - Đã đối chiếu JM Beach với Google Sheet (01/12/2026): doanh thu ở và đêm ở của 12/2026, 20/12/26→05/01/27, Q1/2027, và Q1/2027 chỉ Premier king + Deluxe king đều khớp. "Booking có ở" đếm theo dòng phòng đầu của booking nên khi lọc theo loại phòng có thể thấp hơn (134 so với 142 ở phép thử cuối).
+
+## Chia theo loại phòng (2026-12-09)
+
+- **Chart trái** có nút `Kênh OTA | Loại phòng`: doanh thu ở / đêm ở của khoảng ngày ở đang chọn, chia theo kênh hoặc theo loại phòng (tối đa 7 nhóm).
+- **Bảng dưới phải** có nút `Tháng ở | Loại phòng`. Bảng loại phòng: mỗi loại phòng một dòng, gồm Doanh thu ở, Đêm ở, ADR, Tỷ trọng doanh thu, YoY doanh thu (so với cùng khoảng năm trước), dòng Tổng. Số tính đúng khoảng ngày ở trên header (`stayTotals` với dimension loại phòng), cùng cách chia theo đêm như phần còn lại của trang ⇒ đối chiếu được với báo cáo "Doanh thu theo loại phòng" của Sophia.
+- Không có cột Booking có ở: trình duyệt không nhận mã booking nên không đếm riêng được booking cho từng loại phòng.
+- Đã đối chiếu: Aqua Vista T1/2026 = Villa 2 BR 220.969.700 đ · 45 đêm, Villa 3 BR Sea View 163.692.613 đ · 22 đêm (khớp Sophia).

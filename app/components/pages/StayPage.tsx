@@ -1,7 +1,8 @@
 /* Trang "Theo ngày ở" (docs/2-design/stay-date.md) — doanh thu và đêm phòng rơi vào tháng khách THỰC SỰ ở,
    bổ sung cho trục ngày đặt của các trang khác. Ô "Ngày ở" trên header chọn khoảng bất kỳ (cả tương lai):
    băng KPI và chart kênh tính đúng khoảng đó; chart tháng / ma trận / bảng là số trọn tháng. Giữ bộ lọc kênh / loại phòng / trạng thái. Tháng hiện tại và tương lai là "đã đặt" (on-the-books) — còn tăng. */
-import { labelOf, lower, PRIMARY } from '@/lib/config';
+import { useState } from 'react';
+import { labelOf, lower, PRIMARY, SECONDARY } from '@/lib/config';
 import { ddmm, money, nowVN, vi } from '@/lib/format';
 import type { IconName } from '@/lib/icons';
 import { change, monthLabel, monthLong, shiftMonth, yearAgoKey } from '@/lib/monthly';
@@ -70,12 +71,14 @@ function StayKpis({ sd, range, cur, ly, otb, kpiW }: {
   );
 }
 
-export function StayPage({ sd, L, range, cur, ly, onSel, mode, onMode }: {
+export function StayPage({ sd, L, range, cur, ly, curRt, lyRt, onSel, mode, onMode }: {
   sd: StayData;
   L: Layout;
   range: StayRange;       // khoảng ngày ở đang xem
   cur: StayTotals;        // tổng của khoảng
   ly: StayTotals | null;  // cùng khoảng năm trước; null = chưa có dữ liệu
+  curRt: StayTotals;       // như cur nhưng byDim chia theo loại phòng
+  lyRt: StayTotals | null;
   onSel: (k: string) => void;
   mode: StayMode;
   onMode: (m: StayMode) => void;
@@ -87,7 +90,9 @@ export function StayPage({ sd, L, range, cur, ly, onSel, mode, onMode }: {
   const picked = monthsIn(range).filter((k) => idx.has(k));
   const sel = picked[0] ?? range.from.slice(0, 7);
   const otb = range.to >= nowVN().toISOString().slice(0, 10); // khoảng còn đêm chưa tới ⇒ còn tăng
-  const dl = lower(labelOf(PRIMARY));
+  const dl = lower(labelOf(PRIMARY)), rl = lower(labelOf(SECONDARY));
+  const [side, setSide] = useState<'p' | 's'>('p');           // chart trái: chia theo kênh hay loại phòng
+  const [tab, setTab] = useState<'month' | 'room'>('month');  // bảng dưới phải: theo tháng ở hay theo loại phòng
   const seg = <MetricSeg value={mode} onChange={(k) => onMode(k as StayMode)}
                          options={[{ k: 'rev', label: 'Doanh thu' }, { k: 'nights', label: 'Đêm ở' }]} />;
 
@@ -104,7 +109,11 @@ export function StayPage({ sd, L, range, cur, ly, onSel, mode, onMode }: {
     };
   });
 
-  const chans = Object.entries(cur.byDim).map(([k, o]) => ({ k, v: val(o) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 7);
+  const chans = Object.entries((side === 'p' ? cur : curRt).byDim).map(([k, o]) => ({ k, v: val(o) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 7);
+
+  // Bảng theo loại phòng: đúng khoảng ngày ở đang chọn (như báo cáo "Doanh thu theo loại phòng" của PMS)
+  const rooms = Object.entries(curRt.byDim).filter(([, o]) => o.nights > 0 || o.rev > 0)
+    .map(([k, o]) => ({ k, ...o, ly: lyRt?.byDim[k]?.rev || null })).sort((a, b) => b.rev - a.rev);
 
   // Ma trận đặt × ở: một tháng ⇒ 6 tháng ở quanh tháng đó (3 trước, 2 sau); nhiều tháng ⇒ các tháng của khoảng (tối đa 6 tháng đầu).
   const cols = picked.length > 1 ? picked.slice(0, 6) : [-3, -2, -1, 0, 1, 2].map((d) => shiftMonth(sel, d)).filter((k) => idx.has(k));
@@ -119,11 +128,13 @@ export function StayPage({ sd, L, range, cur, ly, onSel, mode, onMode }: {
     <>
       <StayKpis sd={sd} range={range} cur={cur} ly={ly} otb={otb} kpiW={L.kpiW} />
       <div id="row2">
-        <ChartCard width={L.a} title={`${MODE_LABEL[mode]} theo ${dl}`} sub={`${rangeLabel(range)}${otb ? ' · đã đặt, còn tăng' : ''}`}>
+        <ChartCard width={L.a} title={`${MODE_LABEL[mode]} theo ${side === 'p' ? dl : rl}`} sub={`${rangeLabel(range)}${otb ? ' · đã đặt, còn tăng' : ''}`}
+                   right={<MetricSeg value={side} onChange={(k) => setSide(k as 'p' | 's')}
+                                     options={[{ k: 'p', label: labelOf(PRIMARY) }, { k: 's', label: labelOf(SECONDARY) }]} />}>
           <div className="plot">
             {chans.length
-              ? <RankBars w={L.p2a.w} h={L.p2a.h} pl={92} pr={70}
-                          items={chans.map((c, i) => ({ k: c.k, name: short(c.k, 12), v: c.v, lab: f(c.v), color: seriesColor(null, i) }))} />
+              ? <RankBars w={L.p2a.w} h={L.p2a.h} pl={side === 'p' ? 92 : 126} pr={70}
+                          items={chans.map((c, i) => ({ k: c.k, name: short(c.k, side === 'p' ? 12 : 17), v: c.v, lab: f(c.v), color: seriesColor(null, i) }))} />
               : <div className="cs">Không có đêm ở trong khoảng này</div>}
           </div>
         </ChartCard>
@@ -154,7 +165,37 @@ export function StayPage({ sd, L, range, cur, ly, onSel, mode, onMode }: {
             </table>
           </div>
         </ChartCard>
-        <ChartCard width={L.d} title="Bảng theo tháng ở" sub="Trọn tháng, tới 3 tháng tới, mới nhất lên đầu · * đã đặt, còn tăng (YoY chưa so được) · bấm dòng để chọn tháng">
+        <ChartCard width={L.d} title={tab === 'month' ? 'Bảng theo tháng ở' : `Bảng theo ${rl}`}
+                   sub={tab === 'month'
+                     ? 'Trọn tháng, tới 3 tháng tới, mới nhất lên đầu · * đã đặt, còn tăng (YoY chưa so được) · bấm dòng để chọn tháng'
+                     : `${rangeLabel(range)} · đêm và doanh thu rơi vào khoảng ngày ở${otb ? ' · đã đặt, còn tăng (YoY chưa so được)' : ''}`}
+                   right={<MetricSeg value={tab} onChange={(k) => setTab(k as 'month' | 'room')}
+                                     options={[{ k: 'month', label: 'Tháng ở' }, { k: 'room', label: labelOf(SECONDARY) }]} />}>
+          {tab === 'room' ? (
+            <div className="tscroll">
+              <table>
+                <thead><tr><th>{labelOf(SECONDARY)}</th><th>Doanh thu ở</th><th>Đêm ở</th><th>ADR</th><th>Tỷ trọng DT</th><th>YoY doanh thu</th></tr></thead>
+                <tbody>
+                  {rooms.map((o) => {
+                    const yoy = change(o.rev, o.ly);
+                    return (
+                      <tr key={o.k}>
+                        <td>{o.k}</td>
+                        <td>{money(o.rev)}</td>
+                        <td>{vi(o.nights)}</td>
+                        <td>{o.nights ? money(o.rev / o.nights) : '—'}</td>
+                        <td>{curRt.rev ? `${vi((o.rev / curRt.rev) * 100, 1)}%` : '—'}</td>
+                        <td style={yoy === null || Math.abs(yoy) < 0.002 || otb ? { color: otb ? 'var(--ink3)' : undefined } : { color: yoy > 0 ? 'var(--ok)' : 'var(--bad)' }}>{signed(yoy)}</td>
+                      </tr>
+                    );
+                  })}
+                  {!rooms.length && <tr><td colSpan={6}>Không có đêm ở trong khoảng này</td></tr>}
+                </tbody>
+                <tfoot><tr><td>Tổng</td><td>{money(curRt.rev)}</td><td>{vi(curRt.nights)}</td><td>{curRt.nights ? money(curRt.rev / curRt.nights) : '—'}</td><td>100%</td>
+                  <td>{signed(change(curRt.rev, lyRt?.rev || null))}</td></tr></tfoot>
+              </table>
+            </div>
+          ) : (
           <div className="tscroll">
             <table>
               <thead><tr><th>Tháng ở</th><th>Doanh thu ở</th><th>Đêm ở</th><th>ADR</th><th>Booking có ở</th><th>YoY doanh thu</th></tr></thead>
@@ -177,6 +218,7 @@ export function StayPage({ sd, L, range, cur, ly, onSel, mode, onMode }: {
               </tbody>
             </table>
           </div>
+          )}
         </ChartCard>
       </div>
     </>
