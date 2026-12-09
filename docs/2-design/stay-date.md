@@ -69,6 +69,7 @@ Hiện chỉ gửi ngày đặt và doanh thu theo booking. Cần gửi thêm ch
 - **Chart trái** có nút `Kênh OTA | Loại phòng`: doanh thu ở / đêm ở của khoảng ngày ở đang chọn, chia theo kênh hoặc theo loại phòng (tối đa 7 nhóm).
 - **Bảng dưới phải** có nút `Tháng ở | Loại phòng`. Bảng loại phòng: mỗi loại phòng một dòng, gồm Doanh thu ở, Đêm ở, ADR, Tỷ trọng doanh thu, YoY doanh thu (so với cùng khoảng năm trước), dòng Tổng. Số tính đúng khoảng ngày ở trên header (`stayTotals` với dimension loại phòng), cùng cách chia theo đêm như phần còn lại của trang ⇒ đối chiếu được với báo cáo "Doanh thu theo loại phòng" của Sophia.
 - Không có cột Booking có ở: trình duyệt không nhận mã booking nên không đếm riêng được booking cho từng loại phòng.
+- **Bấm để lọc (2026-12-09):** bấm một thanh ở chart trái (kênh hoặc loại phòng) hoặc một dòng của bảng loại phòng = bật / tắt bộ lọc đó trên header, chọn được nhiều; cả trang (KPI, chart tháng, ma trận) theo bộ lọc. Chart nhóm và bảng loại phòng tính trên dòng **bỏ bộ lọc của chính dimension đó** (giữ các bộ lọc khác) nên vẫn thấy mọi nhóm: nhóm chưa chọn vẽ mờ, dòng đang chọn tô đậm. Đã thử: Aqua Vista T1/2026 chọn Sea View ⇒ KPI 163,7 tr · 22 đêm · ADR 7,4 tr (khớp Sophia); bấm lại ⇒ về 384,7 tr · 67 đêm.
 - Đã đối chiếu: Aqua Vista T1/2026 = Villa 2 BR 220.969.700 đ · 45 đêm, Villa 3 BR Sea View 163.692.613 đ · 22 đêm (khớp Sophia).
 
 ## 9 · % OCC và RevPAR (duyệt và làm 2026-12-09)

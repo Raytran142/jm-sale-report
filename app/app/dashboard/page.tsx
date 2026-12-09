@@ -159,12 +159,17 @@ export default function DashboardPage() {
     const y = yearAgoRange(stayRange);
     return sd?.months.length && y.from.slice(0, 7) >= sd.months[0].k ? stayTotals(dimRows, from, PRIMARY, y.from, y.to, cap) : null;
   }, [sd, dimRows, from, stayRange, cap]);
-  // cùng khoảng, chia theo loại phòng (chart trái và bảng dưới phải của trang Theo ngày ở)
-  const stayCurRt = useMemo(() => (sd ? stayTotals(dimRows, from, SECONDARY, stayRange.from, stayRange.to, cap) : null), [sd, dimRows, from, stayRange, cap]);
+  // chart nhóm và bảng loại phòng của trang Theo ngày ở: bỏ bộ lọc của chính dimension đó (như facetRows) để còn
+  // các nhóm khác mà bấm chọn thêm; giữ các bộ lọc khác. Khoảng ngày ở, không áp khoảng ngày đặt.
+  const stayFacet = useMemo(() => (isStay ? {
+    p: applyDims(rows, { ...filters, primary: [] }), s: applyDims(rows, { ...filters, secondary: [] }),
+  } : null), [isStay, rows, filters]);
+  const stayCurCh = useMemo(() => (sd && stayFacet ? stayTotals(stayFacet.p, from, PRIMARY, stayRange.from, stayRange.to, cap) : null), [sd, stayFacet, from, stayRange, cap]);
+  const stayCurRt = useMemo(() => (sd && stayFacet ? stayTotals(stayFacet.s, from, SECONDARY, stayRange.from, stayRange.to, cap) : null), [sd, stayFacet, from, stayRange, cap]);
   const stayLyRt = useMemo(() => {
     const y = yearAgoRange(stayRange);
-    return sd?.months.length && y.from.slice(0, 7) >= sd.months[0].k ? stayTotals(dimRows, from, SECONDARY, y.from, y.to, cap) : null;
-  }, [sd, dimRows, from, stayRange, cap]);
+    return sd?.months.length && stayFacet && y.from.slice(0, 7) >= sd.months[0].k ? stayTotals(stayFacet.s, from, SECONDARY, y.from, y.to, cap) : null;
+  }, [sd, stayFacet, from, stayRange, cap]);
   const facet = useMemo(() => ({ primary: facetRows(rows, filters, 'primary'), secondary: facetRows(rows, filters, 'secondary') }), [rows, filters]);
 
   const items = navItems({
@@ -258,7 +263,7 @@ export default function DashboardPage() {
   } else if (isTime && dimRows.length) {
     body = <TimePage ms={ms} rows={dimRows} L={L} param={filters.param} sel={sel} onSel={setMonth} />;
   } else if (isStay && sd && stayCur && dimRows.length) {
-    body = <StayPage sd={sd} L={L} range={stayRange} cur={stayCur} ly={stayLy} curRt={stayCurRt!} lyRt={stayLyRt} part={!!(filters.primary.length || filters.secondary.length || filters.filter.length)} onSel={(k) => setStayPick(monthRange(k))} mode={stayMode} onMode={setStayMode} />;
+    body = <StayPage sd={sd} L={L} range={stayRange} cur={stayCur} ly={stayLy} curCh={stayCurCh!} curRt={stayCurRt!} lyRt={stayLyRt} picked={{ p: filters.primary, s: filters.secondary }} onToggle={onToggle} part={!!(filters.primary.length || filters.secondary.length || filters.filter.length)} onSel={(k) => setStayPick(monthRange(k))} mode={stayMode} onMode={setStayMode} />;
   } else if (!(noRange ? dimRows : filtered).length) {
     body = (
       <>

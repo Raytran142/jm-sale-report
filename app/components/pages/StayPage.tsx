@@ -77,14 +77,18 @@ function StayKpis({ sd, range, cur, ly, otb, kpiW, part }: {
   );
 }
 
-export function StayPage({ sd, L, range, cur, ly, curRt, lyRt, part, onSel, mode, onMode }: {
+export function StayPage({ sd, L, range, cur, ly, curCh, curRt, lyRt, part, picked: pick, onToggle, onSel, mode, onMode }: {
   sd: StayData;
   L: Layout;
   range: StayRange;       // khoảng ngày ở đang xem
   cur: StayTotals;        // tổng của khoảng
   ly: StayTotals | null;  // cùng khoảng năm trước; null = chưa có dữ liệu
-  curRt: StayTotals;       // như cur nhưng byDim chia theo loại phòng
+  /* Chart nhóm và bảng loại phòng: tính trên dòng BỎ bộ lọc của chính dimension đó, để còn các nhóm khác mà bấm chọn */
+  curCh: StayTotals;       // byDim theo kênh
+  curRt: StayTotals;       // byDim theo loại phòng
   lyRt: StayTotals | null;
+  picked: { p: string[]; s: string[] }; // kênh / loại phòng đang lọc
+  onToggle: (dim: string, key: string) => void;
   part: boolean;           // đang lọc kênh / loại phòng / trạng thái ⇒ OCC là OCC đóng góp của nhóm đã lọc
   onSel: (k: string) => void;
   mode: StayMode;
@@ -119,7 +123,14 @@ export function StayPage({ sd, L, range, cur, ly, curRt, lyRt, part, onSel, mode
     };
   });
 
-  const chans = Object.entries((side === 'p' ? cur : curRt).byDim).map(([k, o]) => ({ k, v: val(o) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 7);
+  // bấm một thanh = lọc nhóm đó (chọn được nhiều); nhóm chưa chọn vẽ mờ, nhóm đang chọn luôn có mặt
+  const gDim = side === 'p' ? PRIMARY : SECONDARY, gPick = side === 'p' ? pick.p : pick.s;
+  const allG = Object.entries((side === 'p' ? curCh : curRt).byDim).map(([k, o]) => ({ k, v: val(o) }))
+    .filter((x) => x.v > 0 || gPick.includes(x.k)).sort((a, b) => b.v - a.v);
+  const keepG = new Set([...allG.filter((x) => gPick.includes(x.k)), ...allG.filter((x) => !gPick.includes(x.k))].slice(0, 7).map((x) => x.k));
+  const chans = allG.filter((x) => keepG.has(x.k));
+  const rankG = new Map(allG.map((x, i) => [x.k, i]));
+  const offG = (k: string) => gPick.length > 0 && !gPick.includes(k);
 
   // Bảng theo loại phòng: đúng khoảng ngày ở đang chọn (như báo cáo "Doanh thu theo loại phòng" của PMS)
   const rooms = Object.entries(curRt.byDim).filter(([, o]) => o.nights > 0 || o.rev > 0)
@@ -138,13 +149,15 @@ export function StayPage({ sd, L, range, cur, ly, curRt, lyRt, part, onSel, mode
     <>
       <StayKpis sd={sd} range={range} cur={cur} ly={ly} otb={otb} kpiW={L.kpiW} part={part} />
       <div id="row2">
-        <ChartCard width={L.a} title={`${MODE_LABEL[cm]} theo ${side === 'p' ? dl : rl}`} sub={`${rangeLabel(range)}${otb ? ' · đã đặt, còn tăng' : ''}`}
+        <ChartCard width={L.a} title={`${MODE_LABEL[cm]} theo ${side === 'p' ? dl : rl}`} sub={`${rangeLabel(range)}${otb ? ' · đã đặt, còn tăng' : ''} · bấm để lọc, chọn được nhiều`}
                    right={<MetricSeg value={side} onChange={(k) => setSide(k as 'p' | 's')}
                                      options={[{ k: 'p', label: labelOf(PRIMARY) }, { k: 's', label: labelOf(SECONDARY) }]} />}>
           <div className="plot">
             {chans.length
               ? <RankBars w={L.p2a.w} h={L.p2a.h} pl={side === 'p' ? 92 : 126} pr={70}
-                          items={chans.map((c, i) => ({ k: c.k, name: short(c.k, side === 'p' ? 12 : 17), v: c.v, lab: fc(c.v), color: seriesColor(null, i) }))} />
+                          items={chans.map((c) => ({ k: c.k, name: short(c.k, side === 'p' ? 12 : 17), v: c.v, lab: fc(c.v),
+                                                  color: offG(c.k) ? 'var(--series-4)' : seriesColor(null, rankG.get(c.k) ?? 0),
+                                                  onClick: () => onToggle(gDim, c.k), off: offG(c.k) }))} />
               : <div className="cs">Không có đêm ở trong khoảng này</div>}
           </div>
         </ChartCard>
@@ -178,7 +191,7 @@ export function StayPage({ sd, L, range, cur, ly, curRt, lyRt, part, onSel, mode
         <ChartCard width={L.d} title={tab === 'month' ? 'Bảng theo tháng ở' : `Bảng theo ${rl}`}
                    sub={tab === 'month'
                      ? 'Trọn tháng, tới 3 tháng tới, mới nhất lên đầu · * đã đặt, còn tăng (YoY chưa so được) · bấm dòng để chọn tháng'
-                     : `${rangeLabel(range)} · đêm và doanh thu rơi vào khoảng ngày ở${otb ? ' · đã đặt, còn tăng (YoY chưa so được)' : ''}`}
+                     : `${rangeLabel(range)} · đêm và doanh thu rơi vào khoảng ngày ở · bấm dòng để lọc${otb ? ' · đã đặt, còn tăng (YoY chưa so được)' : ''}`}
                    right={<MetricSeg value={tab} onChange={(k) => setTab(k as 'month' | 'room')}
                                      options={[{ k: 'month', label: 'Tháng ở' }, { k: 'room', label: labelOf(SECONDARY) }]} />}>
           {tab === 'room' ? (
@@ -189,7 +202,9 @@ export function StayPage({ sd, L, range, cur, ly, curRt, lyRt, part, onSel, mode
                   {rooms.map((o) => {
                     const yoy = change(o.rev, o.ly);
                     return (
-                      <tr key={o.k}>
+                      <tr key={o.k} onClick={() => onToggle(SECONDARY, o.k)} title="Bấm để lọc loại phòng này (bấm lại để bỏ)"
+                          style={{ cursor: 'pointer', background: pick.s.includes(o.k) ? 'var(--sub2)' : undefined, fontWeight: pick.s.includes(o.k) ? 600 : undefined,
+                                   opacity: pick.s.length && !pick.s.includes(o.k) ? 0.55 : undefined }}>
                         <td>{o.k}</td>
                         <td>{money(o.rev)}</td>
                         <td>{vi(o.nights)}</td>
