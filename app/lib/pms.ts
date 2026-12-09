@@ -130,7 +130,7 @@ export function pmsToCms(values: unknown[][], headerRow: number, cfg: PmsConfig,
         // doanh thu của RIÊNG dòng phòng này (trang "Theo ngày ở" chia theo từng đêm); huỷ = 0
         stay_revenue: status === 'cancelled' ? 0 : num(at(r, 'Room Revenue')),
         // số phòng vật lý của dòng: phòng ghép ("206-207", "209 - 210") = 2 — tử số % OCC; "Un-Assign" = 1
-        stay_rooms: status === 'cancelled' ? 0 : physRooms(at(r, 'Room No')),
+        stay_rooms: physRooms(at(r, 'Room No')), // booking huỷ cũng giữ: cảnh báo OCC dựng lại sổ năm trước
         cancelled_date: cancelled,
         // doanh thu dòng của booking huỷ — trang Cảnh báo dựng lại "đã có trên sổ" năm trước (alerts.md §4 C)
         cancel_revenue: status === 'cancelled' ? num(at(r, 'Room Revenue')) : 0,

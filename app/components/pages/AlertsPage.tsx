@@ -64,7 +64,7 @@ export function AlertsPage({ res, err, L, sel, onSel, onGo }: {
   const high = res.alerts.filter((a) => a.level === 'high').length;
   const withAlert = new Set(res.alerts.map((a) => a.property)).size;
   const oldest = [...res.properties].sort((a, b) => a.to.localeCompare(b.to))[0];
-  const pc = CFG.alerts?.pace, cc = CFG.alerts?.cancel, ab = CFG.alerts?.airbnb;
+  const pc = CFG.alerts?.pace, cc = CFG.alerts?.cancel, ab = CFG.alerts?.airbnb, oc = CFG.alerts?.occ;
   const pct = (d: number) => `${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%`;
   const paceCol = (d: number) => (pc && d <= -pc.high ? 'var(--bad)' : pc && d <= -pc.warn ? 'var(--warn)' : 'var(--ink2)');
   const listW = L.innerW - L.c - 14;
@@ -126,7 +126,7 @@ export function AlertsPage({ res, err, L, sel, onSel, onGo }: {
           <div className="tscroll">
             {side === 'stats' ? (
               <table>
-                <thead><tr><th>Property</th><th>Tới</th>{(pc?.horizons ?? []).map((h) => <th key={h}>{h} ngày</th>)}<th>Huỷ 30n / 90n</th></tr></thead>
+                <thead><tr><th>Property</th><th>Tới</th>{(pc?.horizons ?? []).map((h) => <th key={h}>{h} ngày</th>)}<th>Huỷ 30n / 90n</th>{oc ? <th>OCC {oc.horizon}n / NT</th> : null}</tr></thead>
                 <tbody>
                   {res.properties.map((p) => {
                     const c = p.cancel, r = c && c.n ? c.c / c.n : NaN, rb = c && c.baseN ? c.baseC / c.baseN : NaN;
@@ -145,6 +145,19 @@ export function AlertsPage({ res, err, L, sel, onSel, onGo }: {
                             title={c ? `${c.c} huỷ / ${c.n} đặt mới (30 ngày) · ${c.baseC} / ${c.baseN} (90 ngày trước)` : ''}>
                           {Number.isFinite(r) ? `${Math.round(r * 100)}%` : '—'}{Number.isFinite(rb) ? <span style={{ color: 'var(--ink3)' }}> / {Math.round(rb * 100)}%</span> : null}
                         </td>
+                        {oc ? (() => {
+                          const o = p.occ;
+                          if (!o) return <td style={{ color: 'var(--ink3)' }}>—</td>;
+                          const pts = o.ly === null ? null : (o.ly - o.cur) * 100;
+                          const col = pts === null
+                            ? (o.cur < oc.floorHigh ? 'var(--bad)' : o.cur < oc.floorWarn ? 'var(--warn)' : 'var(--ink2)')
+                            : (pts >= oc.highPts ? 'var(--bad)' : pts >= oc.warnPts ? 'var(--warn)' : 'var(--ink2)');
+                          return (
+                            <td style={{ color: col }} title={`${o.rn} / ${o.cap} đêm phòng${o.lyRn !== null ? ` · năm trước ${o.lyRn}` : ' · chưa có năm trước'}`}>
+                              {Math.round(o.cur * 100)}%<span style={{ color: 'var(--ink3)' }}> / {o.ly === null ? '—' : `${Math.round(o.ly * 100)}%`}</span>
+                            </td>
+                          );
+                        })() : null}
                       </tr>
                     );
                   })}

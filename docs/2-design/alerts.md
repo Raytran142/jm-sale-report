@@ -215,3 +215,28 @@ E1 dùng lại `lastBooking` (12 ngày, p90, 2N); E2 dùng lại `pace` (30/60/9
 - E1, E3, E4: khớp tính riêng trên `/api/data` cho cả 5 property.
 - E2: JM Beach khớp tính độc lập từ file Guest Ledger trên máy (lọc Client = Airbnb / Airbnb Nathan); các property khác chỉ đối chiếu được phần năm nay.
 - Giao diện sáng, tối, điện thoại; nút "Xem" của từng loại.
+
+## 11. F · OCC 30 ngày tới (duyệt và làm 2026-12-09)
+
+> Người dùng chọn: ngưỡng **10 / 20 điểm**; property chưa đủ năm trước (CocoPalm, Flora) dùng **ngưỡng tuyệt đối**: OCC đã đặt < 40% ⇒ Trung bình, < 25% ⇒ Cao.
+
+| | |
+|---|---|
+| Đơn vị | Một property |
+| Năm nay | **OCC đã đặt** cho 30 đêm sau T, (T, T+30]: đêm phòng của booking đặt tới T, chưa huỷ ÷ (số phòng × số đêm). Cùng quy tắc OCC của trang Theo ngày ở (`stay-date.md` §9: toàn bộ phòng, bỏ Dummy room, phòng ghép × 2, `pms.rooms`) |
+| Năm trước | Như C: đêm (T−364, T−364+30], tính **như đứng ở ngày T−364** (booking đặt tới T−364, gồm booking về sau mới huỷ) |
+| Báo | OCC năm nay thấp hơn năm trước **≥ 10 điểm %** ⇒ Trung bình; **≥ 20 điểm %** ⇒ Cao |
+| Chưa có năm trước | Property thiếu dữ liệu năm trước theo quy tắc của C (Flora; CocoPalm theo Q2) ⇒ so **ngưỡng tuyệt đối**: < 40% Trung bình, < 25% Cao. Câu: "… là {a}%, dưới mức 40% (chưa đủ dữ liệu năm trước để so)" |
+| Câu hiển thị | "OCC đã đặt cho **30 ngày tới** của **{property}** là **{a}%**, thấp hơn cùng kỳ năm trước **{d} điểm** ({b}%; {x} / {y} đêm phòng)". Số liệu: "−{d} điểm" |
+
+Khác C: C so **doanh thu** (giá và lượng lẫn nhau), F so **lượng phòng đã lấp** — giá tăng có thể che việc phòng trống.
+
+Tính thử (dữ liệu tới 07/12/2026, script đọc thẳng sheet): JM Beach 60,2% so với 60,9% (−0,7) · **Jade 61,8% so với 83,1% (−21,3 ⇒ Cao)** · Aqua Vista 47,9% so với 21,5% (+26,4) · CocoPalm 52,9% so với 47,1% (thiếu dữ liệu đặt trước năm trước ⇒ Không xét) · Flora chưa có năm trước.
+
+Giao diện: loại mới **"F · OCC"** trong thanh lọc và chuông; thẻ "Số" thêm cột OCC 30 ngày (năm nay / năm trước). Nút "Xem" ⇒ trang Theo ngày ở, kỳ (T, T+30].
+
+Cấu hình: `"occ": { "horizon": 30, "warnPts": 10, "highPts": 20, "floorWarn": 0.4, "floorHigh": 0.25 }` trong khối `alerts` (dùng lại `pace.lyOffset`, `pace.minLead`). Số phòng lấy từ `pms.rooms`; property chưa có số phòng ⇒ "Không xét".
+
+Mã: `occAlert` trong `lib/alerts.ts` (dùng `paceAt`, `onBooks` trả thêm `rn` = đêm phòng vật lý); cột `stay_rooms` nay giữ cả ở booking huỷ để dựng lại sổ năm trước; thẻ "Số" thêm cột "OCC 30n / NT".
+
+**Kết quả 2026-12-09** (dữ liệu tới 07/12/2026): `/api/alerts` khớp đúng script đọc thẳng sheet ở cả 5 property — JM Beach 704 / 1.170 đêm phòng (năm trước 713), Jade 241 (324), Aqua Vista 158 / 330 (71), CocoPalm 222 / 420, Flora 246 / 450. Một cảnh báo: **Jade −21 điểm (Cao)**. "Xem" mở Jade · Theo ngày ở 08/12/26 → 06/01/27 (OCC 61,8%). Trang Theo ngày ở so với năm trước **đã ở xong** (89,7%) nên chênh lệch ở đó (−27,9 điểm) khác cảnh báo — cảnh báo so như đứng ở ngày này năm trước (83,1%).

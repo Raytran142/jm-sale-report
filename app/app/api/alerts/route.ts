@@ -14,13 +14,14 @@ export async function GET(req: NextRequest) {
   if (!a.lastBooking || !a.pace || !a.cancel) {
     return NextResponse.json({ error: 'Thiếu khối alerts (lastBooking, pace, cancel) trong dashboard.json' }, { status: 500 });
   }
-  const cfg: AlertsConfig = { lastBooking: a.lastBooking, pace: a.pace, cancel: a.cancel, airbnb: a.airbnb };
+  const cfg: AlertsConfig = { lastBooking: a.lastBooking, pace: a.pace, cancel: a.cancel, airbnb: a.airbnb, occ: a.occ };
   try {
     const tabs = await loadAllPms();
     const res: AlertsResult = { alerts: [], skipped: [], properties: [], errors: [], computedAt: new Date().toISOString() };
     for (const t of tabs) {
       if (!t.values) { res.errors.push({ property: t.property, error: t.error ?? 'Không đọc được tab' }); continue; }
-      const r = propertyAlerts(t.property, t.values, cfg, { room: CFG.pages.secondary, channel: CFG.pages.primary });
+      const r = propertyAlerts(t.property, t.values, cfg, { room: CFG.pages.secondary, channel: CFG.pages.primary },
+        CFG.pms?.rooms?.[t.property]);
       res.alerts.push(...r.alerts);
       res.skipped.push(...r.skipped);
       if (r.info) res.properties.push(r.info);

@@ -13,9 +13,11 @@ export type AlertsConfig = {
     share: { window: number; base: number; warnPts: number; highPts: number; minBase: number };
     adr: { window: number; base: number; warn: number; high: number; minBookings: number };
   };
+  // §11 F — OCC đã đặt của h ngày tới; so năm trước theo điểm %, chưa có năm trước thì so ngưỡng tuyệt đối
+  occ?: { horizon: number; warnPts: number; highPts: number; floorWarn: number; floorHigh: number };
 };
 
-export type AlertKind = 'room' | 'channel' | 'pace' | 'cancel' | 'airbnb';
+export type AlertKind = 'room' | 'channel' | 'pace' | 'cancel' | 'occ' | 'airbnb';
 export type Level = 'high' | 'warn';
 
 /* Đi tới đâu khi bấm "Xem": trang + bộ lọc (dim = tên cột, khoảng ngày theo ISO). also = lọc thêm một cột khác. */
@@ -44,6 +46,7 @@ export type PropInfo = {
   pace?: { h: number; cur: number; ly: number; curNights: number; lyNights: number }[];
   cancel?: { c: number; n: number; baseC: number; baseN: number };
   airbnb?: { share: number; baseShare: number; pace: { h: number; cur: number; ly: number }[] };
+  occ?: { h: number; cur: number; ly: number | null; rn: number; cap: number; lyRn: number | null };
 };
 export type AlertsResult = {
   alerts: SaleAlert[];
@@ -54,7 +57,7 @@ export type AlertsResult = {
 };
 
 export const KIND_LABEL: Record<AlertKind, string> = {
-  room: 'Loại phòng', channel: 'Kênh', pace: 'Nhịp bán', cancel: 'Tỷ lệ huỷ', airbnb: 'Airbnb',
+  room: 'Loại phòng', channel: 'Kênh', pace: 'Nhịp bán', cancel: 'Tỷ lệ huỷ', occ: 'OCC', airbnb: 'Airbnb',
 };
 export const LEVEL_LABEL: Record<Level, string> = { high: 'Cao', warn: 'Trung bình' };
 
@@ -74,6 +77,7 @@ type Line = {
   code: string; cancelled: boolean; booked: number; arr: number; nights: number;
   rev: number;              // doanh thu dòng: còn hiệu lực = stay_revenue; huỷ = cancel_revenue
   room: string; channel: string; cancelDay: number | null;
+  rooms: number;            // số phòng vật lý (phòng ghép = 2) — tử số OCC
 };
 
 export function toLines(values: unknown[][]): Line[] {
@@ -82,7 +86,7 @@ export function toLines(values: unknown[][]): Line[] {
   const c = {
     code: ix('unique_id'), status: ix('status'), booked: ix('created_date'), arr: ix('checkin_date'), dep: ix('checkout_date'),
     room: ix('room_type_name'), channel: ix('ota_source'), nights: ix('room_night'), rev: ix('stay_revenue'),
-    cdate: ix('cancelled_date'), crev: ix('cancel_revenue'),
+    cdate: ix('cancelled_date'), crev: ix('cancel_revenue'), rooms: ix('stay_rooms'),
   };
   const s = (r: unknown[], i: number): string => (i < 0 ? '' : String(r[i] ?? '').trim());
   const n = (r: unknown[], i: number): number => { const x = Number(i < 0 ? 0 : r[i]); return Number.isFinite(x) ? x : 0; };
@@ -102,6 +106,7 @@ export function toLines(values: unknown[][]): Line[] {
       rev: cancelled ? n(r, c.crev) : n(r, c.rev),
       room: s(r, c.room), channel: s(r, c.channel),
       cancelDay: /^\d{4}-\d{2}-\d{2}$/.test(cd) ? dayOf(cd) : null,
+      rooms: n(r, c.rooms) || 1,
     });
   }
   return out;
@@ -156,8 +161,8 @@ function lastBooking(lines: Line[], T: number, property: string, kind: 'room' | 
 }
 
 /* Doanh thu và đêm theo ngày ở rơi vào (a, b] — mỗi đêm mang doanh thu dòng ÷ số đêm. */
-function onBooks(lines: Line[], a: number, b: number, keep: (l: Line) => boolean): { rev: number; nights: number } {
-  let rev = 0, nights = 0;
+function onBooks(lines: Line[], a: number, b: number, keep: (l: Line) => boolean): { rev: number; nights: number; rn: number } {
+  let rev = 0, nights = 0, rn = 0;
   for (const l of lines) {
     if (!Number.isFinite(l.arr) || l.arr > b || l.arr + l.nights - 1 <= a || !keep(l)) continue;
     const lo = Math.max(l.arr, a + 1), hi = Math.min(l.arr + l.nights - 1, b);
@@ -165,8 +170,9 @@ function onBooks(lines: Line[], a: number, b: number, keep: (l: Line) => boolean
     if (k <= 0) continue;
     rev += (l.rev / l.nights) * k;
     nights += k;
+    rn += k * l.rooms;
   }
-  return { rev, nights };
+  return { rev, nights, rn };
 }
 
 /* Đã đặt cho (T, T+h] tính tới T, và cho (ly, ly+h] "như đứng ở ngày ly" — gồm cả booking về sau mới huỷ. */
@@ -230,6 +236,41 @@ function cancelRate(lines: Line[], T: number, property: string, cfg: AlertsConfi
     text: `Tỷ lệ huỷ ${cfg.window} ngày của ${property} là ${Math.round(now.r * 100)}%, tăng ${Math.round(pts)} điểm so với ${cfg.base} ngày trước (${Math.round(base.r * 100)}%) — ${vi(now.c)} huỷ / ${vi(now.n)} đặt mới`,
     figure: `+${Math.round(pts)} điểm`, score: pts / cfg.warnPts,
     go: { page: 'home', days: cfg.window },
+  });
+}
+
+/* §11 F · OCC đã đặt cho h ngày tới. Mẫu số = số phòng × số đêm từ ngày mở bán (ngày đến sớm nhất, như trang Theo ngày ở). */
+function occAlert(lines: Line[], T: number, start: number, property: string, rooms: number | undefined, cfg: AlertsConfig,
+  out: SaleAlert[], skipped: Skip[], info: PropInfo) {
+  const oc = cfg.occ!, h = oc.horizon, subject = `${h} ngày tới`;
+  if (!rooms) { skipped.push({ property, kind: 'occ', subject, reason: 'chưa có số phòng (pms.rooms)' }); return; }
+  let open = Infinity;
+  for (const l of lines) if (!l.cancelled && Number.isFinite(l.arr) && l.arr < open) open = l.arr;
+  const cap = (a: number) => rooms * Math.max(0, a + h - Math.max(a + 1, open) + 1); // đêm (a, a+h]
+  const ly = T - cfg.pace.lyOffset;
+  const { cur, prev } = paceAt(lines, T, ly, h, () => true);
+  const c0 = cap(T), cOcc = c0 ? cur.rn / c0 : 0;
+  const hasLy = start <= ly - cfg.pace.minLead && cap(ly) > 0;
+  const lOcc = hasLy ? prev.rn / cap(ly) : null;
+  info.occ = { h, cur: cOcc, ly: lOcc, rn: cur.rn, cap: c0, lyRn: hasLy ? prev.rn : null };
+  const p = (x: number) => `${(x * 100).toFixed(1).replace('.', ',')}%`;
+  const go: AlertGo = { page: 'stay', from: isoOf(T + 1), to: isoOf(T + h) };
+  if (lOcc !== null) {
+    const pts = (lOcc - cOcc) * 100;
+    if (pts < oc.warnPts) return;
+    out.push({
+      id: `occ|${property}`, kind: 'occ', level: pts >= oc.highPts ? 'high' : 'warn', property, subject,
+      text: `OCC đã đặt cho ${h} ngày tới của ${property} là ${p(cOcc)}, thấp hơn cùng kỳ năm trước ${Math.round(pts)} điểm (${p(lOcc)}; ${vi(cur.rn)} / ${vi(c0)} đêm phòng)`,
+      figure: `−${Math.round(pts)} điểm`, score: pts / oc.warnPts, go,
+    });
+    return;
+  }
+  // chưa đủ năm trước ⇒ so ngưỡng tuyệt đối
+  if (cOcc >= oc.floorWarn) return;
+  out.push({
+    id: `occ|${property}`, kind: 'occ', level: cOcc < oc.floorHigh ? 'high' : 'warn', property, subject,
+    text: `OCC đã đặt cho ${h} ngày tới của ${property} là ${p(cOcc)}, dưới mức ${Math.round(oc.floorWarn * 100)}% (chưa đủ dữ liệu năm trước để so; ${vi(cur.rn)} / ${vi(c0)} đêm phòng)`,
+    figure: p(cOcc), score: cOcc > 0 ? oc.floorWarn / cOcc : 10, go,
   });
 }
 
@@ -324,7 +365,7 @@ function airbnb(lines: Line[], T: number, start: number, property: string, cfg: 
 }
 
 /* Mọi cảnh báo của một property. values = bảng khung CMS (hàng đầu là tiêu đề) từ pmsToCms. */
-export function propertyAlerts(property: string, values: unknown[][], cfg: AlertsConfig, dims: { room: string; channel: string }):
+export function propertyAlerts(property: string, values: unknown[][], cfg: AlertsConfig, dims: { room: string; channel: string }, rooms?: number):
   { alerts: SaleAlert[]; skipped: Skip[]; info: PropInfo | null } {
   const lines = toLines(values);
   const alerts: SaleAlert[] = [], skipped: Skip[] = [];
@@ -336,6 +377,7 @@ export function propertyAlerts(property: string, values: unknown[][], cfg: Alert
   lastBooking(lines, T, property, 'channel', dims.channel, cfg.lastBooking, alerts, skipped);
   pace(lines, T, start, property, cfg.pace, alerts, skipped, info);
   cancelRate(lines, T, property, cfg.cancel, alerts, skipped, info);
+  if (cfg.occ) occAlert(lines, T, start, property, rooms, cfg, alerts, skipped, info);
   if (cfg.airbnb) airbnb(lines, T, start, property, cfg, dims, alerts, skipped, info);
   return { alerts, skipped, info };
 }

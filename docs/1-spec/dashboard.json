@@ -292,6 +292,7 @@
     "lastBooking": { "minPerYear": 12, "quantile": 0.9, "minDays": 3, "highFactor": 2, "channels": ["Booking.com", "Airbnb", "Expedia", "Agoda"] },
     "pace": { "horizons": [30, 60, 90], "lyOffset": 364, "minLead": 90, "warn": 0.15, "high": 0.3 },
     "cancel": { "window": 30, "base": 90, "warnPts": 10, "highPts": 20, "minCancels": 10 },
+    "occ": { "horizon": 30, "warnPts": 10, "highPts": 20, "floorWarn": 0.4, "floorHigh": 0.25 },
     "airbnb": {
       "channel": "Airbnb",
       "pace": { "minLy": 20000000 },

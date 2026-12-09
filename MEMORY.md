@@ -108,3 +108,7 @@
 
 - Người dùng chốt: OCC trên toàn bộ phòng, bỏ Dummy room, phòng ghép tính 2 đêm phòng, chỉ OCC cả property (phương án a), số phòng 39/13/11/14/15 lưu ở `pms.rooms`.
 - KPI trang Theo ngày ở: Doanh thu ở · Đêm ở · % OCC · ADR · RevPAR; Booking có ở và Đặt trước TB chuyển thành cột của bảng theo tháng ở. Có lọc ⇒ "OCC (đóng góp)". Chi tiết `docs/2-design/stay-date.md` §9.
+
+## 2026-12-09 · Cảnh báo F · OCC 30 ngày tới
+
+- So OCC đã đặt 30 ngày tới với cùng thời điểm năm trước: −10 điểm Trung bình, −20 điểm Cao. Property chưa đủ năm trước: ngưỡng tuyệt đối < 40% / < 25%. Chi tiết `docs/2-design/alerts.md` §11.

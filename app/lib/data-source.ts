@@ -282,7 +282,7 @@ export async function loadAllPms(): Promise<{ property: string; values?: unknown
   if (CFG.source.type !== 'sheets' || !CFG.pms) return [];
   const found = (await listProperties()).filter((p) => p.kind === 'pms');
   const out = CFG.columns.map((c) => c.name);
-  for (const c of [CFG.stay?.revenue, 'cancelled_date', 'cancel_revenue']) if (c && !out.includes(c)) out.push(c);
+  for (const c of [CFG.stay?.revenue, CFG.stay?.rooms, 'cancelled_date', 'cancel_revenue']) if (c && !out.includes(c)) out.push(c);
   return Promise.all(found.map(async ({ name }) => {
     try {
       const values = await readSheet(name, 'pms');
